@@ -1,0 +1,1211 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>МИР НАД ГОЛОВОЙ — Стратегическая ПВО</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#7fff7f;font-family:'Courier New',monospace}
+  #app{position:relative;width:100%;height:100%;background:radial-gradient(ellipse at center,#0a1a0a 0%,#000 100%)}
+  canvas#radar{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+  .hud{position:absolute;pointer-events:none;z-index:5}
+  .hud.top{top:0;left:0;right:0;padding:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+  .panel{background:rgba(0,20,0,.88);border:1px solid #3a7a3a;border-radius:4px;padding:7px 10px;pointer-events:auto;box-shadow:0 0 12px rgba(0,255,0,.15) inset}
+  .panel h3{font-size:10px;letter-spacing:2px;color:#9fff9f;margin-bottom:3px;text-transform:uppercase}
+  .stat{font-size:12px;color:#cfc}
+  .stat b{color:#ff6;font-family:inherit}
+  .controls{position:absolute;bottom:0;left:0;right:0;padding:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:6;pointer-events:none}
+  .btn{pointer-events:auto;background:linear-gradient(180deg,#1a3a1a,#0a1a0a);border:1px solid #3a7a3a;color:#9fff9f;padding:8px 12px;font-family:inherit;font-size:11px;letter-spacing:1px;cursor:pointer;border-radius:3px;text-transform:uppercase;transition:all .15s;min-width:70px}
+  .btn:hover{background:linear-gradient(180deg,#2a5a2a,#1a3a1a);color:#fff;box-shadow:0 0 8px #3f3}
+  .btn:active{transform:scale(.96)}
+  .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
+  .btn.danger{border-color:#a33;color:#f88}
+  .btn.danger:hover{box-shadow:0 0 8px #f33}
+  .btn.place{border-color:#3af;color:#9cf}
+  .btn.place.active{background:linear-gradient(180deg,#0a3a6a,#0a1a3a);border-color:#3af;color:#9cf}
+  .intel{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:250px;max-height:55vh;z-index:5;pointer-events:auto;overflow:hidden}
+  .intel .msg{font-size:10px;padding:5px 7px;border-left:2px solid #3a7a3a;margin-bottom:3px;background:rgba(0,20,0,.7);line-height:1.35;animation:slideIn .3s}
+  .intel .msg.warn{border-left-color:#fa0;color:#fc6}
+  .intel .msg.crit{border-left-color:#f33;color:#f88}
+  .intel .msg.ok{border-left-color:#3f3;color:#9f9}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+  .tooltip{position:absolute;background:rgba(0,15,0,.95);border:1px solid #3f3;border-radius:4px;padding:10px;z-index:20;pointer-events:auto;min-width:230px;box-shadow:0 0 20px rgba(0,255,0,.4);display:none;font-size:11px}
+  .tooltip.show{display:block}
+  .tooltip h4{color:#9f9;font-size:12px;margin-bottom:6px;letter-spacing:1px;border-bottom:1px solid #3a7a3a;padding-bottom:4px}
+  .tooltip .row{display:flex;justify-content:space-between;margin:3px 0}
+  .tooltip .row span:first-child{color:#6a6}
+  .tooltip .row span:last-child{color:#cfc;font-weight:bold}
+  .tooltip .actions{margin-top:8px;display:flex;gap:4px;flex-wrap:wrap}
+  .tooltip .actions .btn{padding:5px 8px;font-size:10px;min-width:auto}
+  .tooltip .traj{height:30px;background:rgba(0,30,0,.5);border:1px solid #1a3a1a;margin-top:6px;position:relative;overflow:hidden}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .modal-box{background:#0a1a0a;border:2px solid #3a7a3a;border-radius:6px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 0 30px rgba(0,255,0,.3)}
+  .modal-box h2{color:#9fff9f;font-size:16px;letter-spacing:3px;margin-bottom:14px;text-align:center;border-bottom:1px solid #3a7a3a;padding-bottom:8px}
+  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #1a3a1a;flex-wrap:wrap;gap:8px}
+  .setting-row label{font-size:11px;color:#cfc;flex:1;min-width:150px}
+  .toggle{position:relative;width:42px;height:20px;background:#1a1a1a;border:1px solid #3a7a3a;border-radius:10px;cursor:pointer;transition:.2s;flex-shrink:0}
+  .toggle.on{background:#1a3a1a;border-color:#3f3}
+  .toggle::after{content:'';position:absolute;top:1px;left:1px;width:16px;height:16px;background:#666;border-radius:50%;transition:.2s}
+  .toggle.on::after{left:23px;background:#3f3;box-shadow:0 0 6px #3f3}
+  .slider{flex:1;min-width:100px;accent-color:#3f3}
+  .select,.num-input{background:#0a1a0a;color:#cfc;border:1px solid #3a7a3a;padding:4px 8px;font-family:inherit;font-size:11px}
+  .num-input{width:90px}
+  .docs-list{max-height:60vh;overflow-y:auto}
+  .doc-entry{padding:8px 10px;border-left:3px solid #3a7a3a;margin-bottom:6px;background:rgba(0,20,0,.5);font-size:11px;line-height:1.5}
+  .doc-entry.strike{border-left-color:#f33}
+  .doc-entry.intercept{border-left-color:#3f3}
+  .doc-entry.intel{border-left-color:#fa0}
+  .doc-entry.deploy{border-left-color:#3af}
+  .doc-entry .time{color:#6a6;font-size:10px}
+  .doc-entry .title{color:#cfc;font-weight:bold;margin:2px 0}
+  .doc-entry .desc{color:#9a9}
+  .start-screen{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0a2a0a,#000);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+  .start-screen h1{font-size:clamp(26px,5.5vw,52px);color:#9fff9f;letter-spacing:5px;text-shadow:0 0 20px #3f3;margin-bottom:10px}
+  .start-screen .sub{font-size:clamp(11px,2.3vw,15px);color:#6a6;margin-bottom:25px;letter-spacing:2px}
+  .start-screen .logo{width:110px;height:110px;margin-bottom:15px;animation:spin 20s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .start-btn{background:linear-gradient(180deg,#2a5a2a,#0a2a0a);border:2px solid #3f3;color:#cfc;padding:14px 36px;font-size:16px;letter-spacing:4px;cursor:pointer;font-family:inherit;border-radius:4px;transition:.2s}
+  .start-btn:hover{background:#3a7a3a;box-shadow:0 0 20px #3f3}
+  .game-over{position:absolute;inset:0;background:rgba(20,0,0,.92);z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+  .game-over.show{display:flex}
+  .game-over h1{font-size:44px;color:#f33;letter-spacing:6px;text-shadow:0 0 20px #f00;margin-bottom:15px}
+  .scanline{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,0,.03) 2px,rgba(0,255,0,.03) 4px);pointer-events:none;z-index:3}
+  .place-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,30,60,.95);border:2px solid #3af;color:#9cf;padding:12px 20px;border-radius:4px;z-index:15;pointer-events:none;font-size:13px;letter-spacing:1px;display:none;animation:blink 1.5s infinite}
+  .place-hint.show{display:block}
+  @keyframes blink{50%{opacity:.5}}
+  .place-menu{position:absolute;background:rgba(0,20,40,.95);border:2px solid #3af;border-radius:6px;padding:12px;z-index:25;display:none;min-width:220px;box-shadow:0 0 20px rgba(60,170,255,.4)}
+  .place-menu.show{display:block}
+  .place-menu h4{color:#9cf;font-size:12px;margin-bottom:8px;border-bottom:1px solid #3a7a3a;padding-bottom:4px}
+  .place-menu .item{padding:8px;margin:4px 0;background:rgba(0,40,80,.5);border:1px solid #3a7a3a;border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s}
+  .place-menu .item:hover{background:rgba(0,80,160,.5);border-color:#3af}
+  .place-menu .item .name{color:#9cf;font-size:11px}
+  .place-menu .item .cost{color:#fc6;font-size:10px}
+  @media(max-width:768px){
+    .intel{width:170px;max-height:35vh}
+    .intel .msg{font-size:9px;padding:3px 5px}
+    .btn{padding:6px 8px;font-size:9px;min-width:55px}
+    .panel h3{font-size:8px}
+    .stat{font-size:10px}
+    .tooltip{min-width:180px;font-size:10px}
+  }
+  @media(max-width:480px){
+    .intel{width:130px;top:auto;bottom:70px;transform:none;max-height:25vh}
+    .hud.top{padding:5px}
+    .panel{padding:5px 7px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="radar"></canvas>
+  <div class="scanline"></div>
+  
+  <div class="hud top">
+    <div class="panel">
+      <h3>⚔ СТАТУС ПВО</h3>
+      <div class="stat">Счёт: <b id="score">0</b></div>
+      <div class="stat">💰 Бюджет: <b id="budget">2000</b></div>
+      <div class="stat">Объекты: <b id="objs">0/0</b></div>
+      <div class="stat">Волна: <b id="wave">1</b></div>
+    </div>
+    <div class="panel" style="text-align:center">
+      <h3>🕐 ХРОНОМЕТРАЖ</h3>
+      <div class="stat" id="timeDisp">ДЕНЬ 06:00</div>
+      <div class="stat" style="font-size:10px;color:#6a6" id="elapsed">00:00</div>
+    </div>
+    <div class="panel">
+      <h3>🎯 АРСЕНАЛ</h3>
+      <div class="stat">С-400: <b id="ammo1">20</b> (<span id="cnt1">1</span>)</div>
+      <div class="stat">Панцирь: <b id="ammo2">30</b> (<span id="cnt2">1</span>)</div>
+      <div class="stat">Тунгуска: <b id="ammo3">40</b> (<span id="cnt3">1</span>)</div>
+    </div>
+  </div>
+  
+  <div class="intel panel" id="intel">
+    <h3>📡 РАЗВЕДСЛУЖБА</h3>
+    <div id="intelMsgs"></div>
+  </div>
+  
+  <div class="tooltip" id="tooltip"></div>
+  <div class="place-hint" id="placeHint">⊕ КЛИКНИТЕ ПО КАРТЕ ДЛЯ РАЗМЕЩЕНИЯ</div>
+  
+  <div class="place-menu" id="placeMenu">
+    <h4>🏗 ВЫБОР СИСТЕМЫ ПВО</h4>
+    <div class="item" data-place="s400"><span class="name">🚀 С-400 «Триумф»</span><span class="cost" id="pmCostS400">500💰</span></div>
+    <div class="item" data-place="pantsir"><span class="name">🛡 Панцирь-С1</span><span class="cost" id="pmCostPantsir">300💰</span></div>
+    <div class="item" data-place="tunguska"><span class="name">⚡ Тунгуска-М</span><span class="cost" id="pmCostTunguska">150💰</span></div>
+    <div style="text-align:center;margin-top:8px;font-size:10px;color:#6a6">Лимит: <span id="pmLimit">8</span> систем</div>
+  </div>
+  
+  <div class="controls">
+    <button class="btn" id="modeRadar">📡 РАДАР</button>
+    <button class="btn" id="modeS400">🚀 С-400</button>
+    <button class="btn" id="modePantsir">🛡 ПАНЦИРЬ</button>
+    <button class="btn" id="modeTunguska">⚡ ТУНГУСКА</button>
+    <button class="btn place" id="modePlace">⊕ РАЗМЕСТИТЬ</button>
+    <button class="btn" id="btnDocs">📋 ЖУРНАЛ</button>
+    <button class="btn danger" id="btnSettings">⚙</button>
+    <button class="btn" id="btnPause">⏸</button>
+  </div>
+  
+  <div class="modal" id="settingsModal">
+    <div class="modal-box">
+      <h2>⚙ НАСТРОЙКИ МИССИИ</h2>
+      <div class="setting-row"><label>💰 Начальный капитал</label><input type="number" class="num-input" id="startBudget" value="2000" min="500" step="100"></div>
+      <div class="setting-row"><label>🚀 Баллистические ракеты</label><div class="toggle on" data-key="missiles"></div></div>
+      <div class="setting-row"><label>✈ Самолёты противника</label><div class="toggle on" data-key="planes"></div></div>
+      <div class="setting-row"><label>🛸 БПЛА (дроны)</label><div class="toggle on" data-key="uavs"></div></div>
+      <div class="setting-row"><label>🌙 Цикл дня/ночи</label><div class="toggle on" data-key="dayNight"></div></div>
+      <div class="setting-row"><label>📡 Дальность радара (%)</label><input type="range" class="slider" id="radarRange" min="30" max="100" value="80"></div>
+      <div class="setting-row"><label>⚡ Скорость угроз (%)</label><input type="range" class="slider" id="speedRange" min="30" max="150" value="70"></div>
+      <div class="setting-row"><label>📊 Интенсивность атак (%)</label><input type="range" class="slider" id="intensityRange" min="30" max="200" value="80"></div>
+      <div class="setting-row"><label>🔊 Звуковой режим</label><div class="toggle on" data-key="sound"></div></div>
+      <div class="setting-row"><label>🔔 Голос разведки</label><div class="toggle on" data-key="voice"></div></div>
+      <div class="setting-row"><label>🏗 Лимит систем ПВО</label><input type="number" class="num-input" id="launcherLimit" value="8" min="1" max="99"></div>
+      <div class="setting-row"><label>♾ Безлимитные системы</label><div class="toggle" data-key="unlimited"></div></div>
+      <div class="setting-row"><label>💰 Стоимость С-400</label><input type="number" class="num-input" id="costS400" value="500" min="100"></div>
+      <div class="setting-row"><label>💰 Стоимость Панцирь</label><input type="number" class="num-input" id="costPantsir" value="300" min="100"></div>
+      <div class="setting-row"><label>💰 Стоимость Тунгуска</label><input type="number" class="num-input" id="costTunguska" value="150" min="50"></div>
+      <div style="text-align:center;margin-top:18px">
+        <button class="btn" id="closeSettings">ЗАКРЫТЬ</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="modal" id="docsModal">
+    <div class="modal-box">
+      <h2>📋 ДОКУМЕНТЫ И ЖУРНАЛ СОБЫТИЙ</h2>
+      <div class="docs-list" id="docsList"></div>
+      <div style="text-align:center;margin-top:15px">
+        <button class="btn" id="closeDocs">ЗАКРЫТЬ</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="game-over" id="gameOver">
+    <h1>ПОРАЖЕНИЕ</h1>
+    <div class="stat" style="font-size:18px;margin-bottom:15px">Итоговый счёт: <b id="finalScore">0</b></div>
+    <div class="stat" style="font-size:13px;margin-bottom:20px;color:#faa">Все ключевые объекты уничтожены</div>
+    <button class="start-btn" onclick="location.reload()">НОВАЯ МИССИЯ</button>
+  </div>
+  
+  <div class="start-screen" id="startScreen">
+    <svg class="logo" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#3f3" stroke-width="1" opacity=".5"/>
+      <circle cx="50" cy="50" r="30" fill="none" stroke="#3f3" stroke-width="1" opacity=".5"/>
+      <circle cx="50" cy="50" r="15" fill="none" stroke="#3f3" stroke-width="1" opacity=".5"/>
+      <line x1="50" y1="50" x2="50" y2="5" stroke="#3f3" stroke-width="2"/>
+      <circle cx="50" cy="50" r="3" fill="#3f3"/>
+    </svg>
+    <h1>МИР НАД ГОЛОВОЙ</h1>
+    <div class="sub">СТРАТЕГИЧЕСКАЯ ОБОРОНА ВОЗДУШНОГО ПРОСТРАНСТВА РОССИИ</div>
+    <button class="start-btn" id="startBtn">НАЧАТЬ МИССИЮ</button>
+    <div style="margin-top:25px;font-size:10px;color:#6a6;max-width:500px;line-height:1.6">
+      Вы — оператор стратегической системы ПВО. Защищайте города России от ракет, авиации и БПЛА. Используйте радар для обнаружения, размещайте системы ПВО на карте, анализируйте разведданные и принимайте решения по перехвату.
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const canvas=document.getElementById('radar');
+const ctx=canvas.getContext('2d');
+let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;buildMap();}
+window.addEventListener('resize',resize);
+
+// ============ КАРТА РОССИИ ============
+const RUSSIA_OUTLINE=[
+  [20.5,54.7],[22.5,55.0],[24.0,55.8],[26.5,56.0],
+  [28.0,57.5],[29.5,59.0],[30.3,59.9],[30.0,60.5],
+  [31.0,61.5],[33.0,62.5],[33.5,64.5],[33.0,66.0],[32.0,68.0],[33.5,69.5],[36.0,69.8],[40.0,69.5],[41.5,68.5],
+  [39.0,66.5],[38.5,64.5],[40.5,64.0],[44.0,65.5],[46.0,67.0],
+  [50.0,68.5],[54.0,70.0],[58.0,69.5],[60.0,68.0],
+  [62.0,66.5],[66.0,67.5],[69.0,68.5],[71.0,70.5],[72.0,72.5],[70.5,73.5],[68.0,73.0],
+  [72.5,71.0],[74.0,70.0],[76.0,71.5],[78.0,72.5],[80.0,72.0],
+  [82.0,71.5],[84.0,72.5],[86.0,73.5],[88.0,74.5],[90.0,75.5],[93.0,76.5],[97.0,77.5],[100.0,77.0],[103.0,76.5],
+  [105.0,75.0],[108.0,74.0],[110.0,73.5],[112.0,74.5],[114.0,76.0],[113.0,77.5],[110.0,77.0],
+  [118.0,75.5],[122.0,74.0],[126.0,73.0],[130.0,72.5],[134.0,72.0],[138.0,71.5],[142.0,71.0],[145.0,70.5],
+  [150.0,69.5],[155.0,69.0],[160.0,68.5],[163.0,68.0],[168.0,67.5],[170.0,68.5],[172.0,70.0],[175.0,71.0],
+  [177.0,69.0],[180.0,68.5],[-178.0,68.0],[-175.0,67.5],[-172.0,66.5],[-170.0,65.5],[-168.0,64.5],[-165.0,63.5],[-162.0,62.5],
+  [160.0,61.0],[162.0,59.5],[163.0,58.0],[162.5,56.0],[161.0,55.0],[159.5,53.5],[158.5,52.0],
+  [160.5,51.5],[162.5,53.0],[164.0,55.0],[164.5,57.0],[164.0,59.0],[163.0,60.5],[162.0,61.5],
+  [159.0,60.0],[156.0,58.5],[153.0,57.0],[150.0,56.0],[147.0,55.0],[144.0,54.0],[142.0,52.5],[140.5,50.5],
+  [138.5,48.5],[136.0,47.0],[134.0,46.0],[132.5,44.5],[131.5,43.5],[131.0,42.5],
+  [130.0,43.5],[128.0,44.5],[126.0,45.5],[124.0,46.5],[122.0,47.5],[120.0,49.0],[118.0,49.5],[116.0,49.5],[114.0,50.0],[112.0,50.5],
+  [110.0,51.0],[108.0,51.5],[106.0,51.0],[104.0,50.5],[102.0,50.0],[100.0,49.5],[98.0,49.5],[96.0,50.0],[94.0,50.5],[92.0,51.0],
+  [90.0,50.5],[88.0,49.5],[86.0,49.0],[84.0,49.5],[82.0,50.5],[80.0,51.5],[78.0,52.0],[76.0,52.5],[74.0,53.0],[72.0,54.0],[70.0,54.5],
+  [68.0,55.0],[66.0,54.5],[64.0,54.0],[62.0,53.5],[60.0,53.0],[58.0,52.0],[56.0,51.5],[54.0,51.0],[52.0,51.5],[50.0,52.0],
+  [48.0,52.5],[46.0,51.5],[44.0,50.5],[42.0,49.5],[40.0,48.5],[38.0,47.5],[36.0,46.5],[34.0,46.0],[32.0,46.5],
+  [34.0,45.0],[36.0,44.5],[38.0,44.0],[40.0,43.5],[42.0,43.0],[43.5,42.0],[44.5,41.0],[46.0,41.5],[47.5,42.5],[48.5,43.5],
+  [49.0,44.5],[50.0,45.5],[51.0,46.5],[52.0,47.5],[53.0,48.5],[54.0,50.0],[53.5,51.5],[52.5,53.0],[51.5,54.5],
+  [50.5,55.5],[49.0,56.5],[47.0,57.5],[45.0,58.0],[43.0,57.5],[41.0,57.0],[39.0,56.5],[37.0,56.0],[35.0,55.5],[33.0,55.0],
+  [31.0,54.5],[29.0,54.0],[27.0,54.0],[25.0,54.0],[23.0,54.5],[21.5,54.5]
+];
+
+const MAP_BOUNDS={lonMin:19,lonMax:180,latMin:40,latMax:78};
+function geoToScreen(lon,lat){
+  let L=lon;if(L<-90)L+=360;
+  const xNorm=(L-MAP_BOUNDS.lonMin)/(MAP_BOUNDS.lonMax-MAP_BOUNDS.lonMin);
+  const yNorm=1-(lat-MAP_BOUNDS.latMin)/(MAP_BOUNDS.latMax-MAP_BOUNDS.latMin);
+  const mapW=W*0.92,mapH=H*0.85;
+  return [W*0.04+xNorm*mapW,H*0.07+yNorm*mapH];
+}
+function screenToGeo(x,y){
+  const mapW=W*0.92,mapH=H*0.85;
+  const xNorm=(x-W*0.04)/mapW;
+  const yNorm=(y-H*0.07)/mapH;
+  return [MAP_BOUNDS.lonMin+xNorm*(MAP_BOUNDS.lonMax-MAP_BOUNDS.lonMin),MAP_BOUNDS.latMax-yNorm*(MAP_BOUNDS.latMax-MAP_BOUNDS.latMin)];
+}
+
+let mapScreenPts=[];
+function buildMap(){
+  mapScreenPts=RUSSIA_OUTLINE.map(p=>geoToScreen(p[0],p[1]));
+  if(state.cities.length)state.cities.forEach(c=>{const [x,y]=geoToScreen(c.lon,c.lat);c.x=x;c.y=y;});
+  if(state.launchers.length)state.launchers.forEach(l=>{const [x,y]=geoToScreen(l.lon,l.lat);l.x=x;l.y=y;});
+}
+
+const CITY_DEFS=[
+  {name:'Москва',lon:37.6,lat:55.75},{name:'С-Петербург',lon:30.3,lat:59.9},
+  {name:'Новосибирск',lon:82.9,lat:55.0},{name:'Екатеринбург',lon:60.6,lat:56.8},
+  {name:'Казань',lon:49.1,lat:55.8},{name:'Владивосток',lon:131.9,lat:43.1},
+  {name:'Красноярск',lon:92.8,lat:56.0},{name:'Хабаровск',lon:135.1,lat:48.5}
+];
+
+const OBJ_TYPES=[
+  {type:'airport',name:'Аэропорт',icon:'✈',hp:100},
+  {type:'factory',name:'Завод',icon:'⚙',hp:100},
+  {type:'power',name:'Электростанция',icon:'⚡',hp:100},
+  {type:'residential',name:'Жилые кварталы',icon:'🏘',hp:150},
+  {type:'military',name:'Военная база',icon:'🎖',hp:120}
+];
+
+// ============ СОСТОЯНИЕ ============
+const settings={
+  missiles:true,planes:true,uavs:true,dayNight:true,
+  sound:true,voice:true,
+  radarRange:80,speed:70,intensity:80,
+  launcherLimit:8,unlimited:false,
+  costS400:500,costPantsir:300,costTunguska:150,
+  startBudget:2000
+};
+
+const state={
+  running:false,paused:false,
+  score:0,wave:1,budget:2000,
+  cities:[],threats:[],projectiles:[],explosions:[],
+  launchers:[],
+  mode:'radar', // radar | s400 | pantsir | tunguska | place
+  time:6*60,elapsed:0,
+  dayPhase:0,
+  radarAngle:0,
+  hoveredTarget:null,
+  mouseX:0,mouseY:0,
+  lastSpawn:0,
+  docs:[],
+  tooltipDirty:true,
+  currentTooltipTarget:null
+};
+
+// ============ ИНИЦИАЛИЗАЦИЯ ============
+function initCities(){
+  state.cities=CITY_DEFS.map(d=>{
+    const [x,y]=geoToScreen(d.lon,d.lat);
+    const objects=OBJ_TYPES.map(o=>({...o,hp:o.hp,maxHp:o.hp,alive:true}));
+    return {...d,x,y,objects};
+  });
+}
+
+function initLaunchers(){
+  const defs=[
+    {type:'s400',lon:37.5,lat:55.5,ammo:20,range:0.18,speed:10},
+    {type:'pantsir',lon:30.2,lat:59.7,ammo:30,range:0.10,speed:8},
+    {type:'tunguska',lon:82.8,lat:54.8,ammo:40,range:0.07,speed:6}
+  ];
+  state.launchers=defs.map(d=>{
+    const [x,y]=geoToScreen(d.lon,d.lat);
+    return {...d,x,y};
+  });
+}
+
+// ============ АУДИО ============
+let audioCtx=null;
+function initAudio(){if(audioCtx)return;try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function playSound(type){
+  if(!settings.sound||!audioCtx)return;
+  const t=audioCtx.currentTime;
+  const o=audioCtx.createOscillator();
+  const g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);
+  switch(type){
+    case'radar':o.frequency.setValueAtTime(800,t);o.frequency.exponentialRampToValueAtTime(400,t+.08);g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.start(t);o.stop(t+.08);break;
+    case'launch':o.type='sawtooth';o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(1500,t+.25);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.start(t);o.stop(t+.35);break;
+    case'explode':
+      const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.4,audioCtx.sampleRate);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+      const src=audioCtx.createBufferSource();src.buffer=buf;
+      const g2=audioCtx.createGain();g2.gain.setValueAtTime(.25,t);g2.gain.exponentialRampToValueAtTime(.001,t+.4);
+      src.connect(g2);g2.connect(audioCtx.destination);src.start(t);break;
+    case'alert':o.type='square';o.frequency.setValueAtTime(600,t);o.frequency.setValueAtTime(400,t+.1);o.frequency.setValueAtTime(600,t+.2);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3);break;
+    case'hit':o.type='triangle';o.frequency.setValueAtTime(1200,t);o.frequency.exponentialRampToValueAtTime(200,t+.15);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.15);break;
+    case'deploy':o.type='sine';o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(800,t+.15);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.2);break;
+  }
+}
+
+// ============ ДОКУМЕНТЫ ============
+function addDoc(type,title,desc){
+  const h=Math.floor(state.time/60),m=Math.floor(state.time%60);
+  const time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  const elapsed=formatElapsed(state.elapsed);
+  state.docs.unshift({type,title,desc,time,elapsed});
+  if(state.docs.length>200)state.docs.length=200;
+}
+function formatElapsed(s){
+  const m=Math.floor(s/60),sec=Math.floor(s%60);
+  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+
+// ============ РАЗВЕДКА ============
+function addIntel(text,type='info'){
+  const el=document.createElement('div');
+  el.className='msg '+type;
+  const h=Math.floor(state.time/60),m=Math.floor(state.time%60);
+  el.textContent='['+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+'] '+text;
+  const c=document.getElementById('intelMsgs');
+  c.insertBefore(el,c.firstChild);
+  while(c.children.length>10)c.removeChild(c.lastChild);
+  if(settings.voice)speak(text);
+}
+function speak(text){
+  if(!('speechSynthesis'in window))return;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ru-RU';u.rate=1.15;u.pitch=.85;u.volume=.6;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+// ============ УГРОЗЫ ============
+function spawnThreat(){
+  const types=[];
+  if(settings.missiles)types.push('missile','missile');
+  if(settings.planes)types.push('plane');
+  if(settings.uavs)types.push('uav','uav','uav');
+  if(!types.length)return;
+  const type=types[Math.floor(Math.random()*types.length)];
+  const side=Math.floor(Math.random()*4);
+  let x,y;
+  if(side===0){x=Math.random()*W;y=-30}
+  else if(side===1){x=W+30;y=Math.random()*H}
+  else if(side===2){x=Math.random()*W;y=H+30}
+  else{x=-30;y=Math.random()*H}
+  
+  const aliveCities=state.cities.filter(c=>c.objects.some(o=>o.alive));
+  if(!aliveCities.length)return;
+  const target=aliveCities[Math.floor(Math.random()*aliveCities.length)];
+  const dx=target.x-x,dy=target.y-y;
+  const dist=Math.hypot(dx,dy);
+  
+  const baseSpd=type==='missile'?35:type==='plane'?18:10;
+  const spd=baseSpd*(settings.speed/100);
+  const realSpd=type==='missile'?7500:type==='plane'?950:180;
+  const realAlt=type==='missile'?(80+Math.random()*220):type==='plane'?(8+Math.random()*4):(0.3+Math.random()*4);
+  
+  state.threats.push({
+    type,x,y,
+    vx:dx/dist*spd,vy:dy/dist*spd,
+    target,
+    hp:type==='missile'?1:type==='plane'?2:1,
+    detected:false,detectedAt:0,
+    size:type==='missile'?4:type==='plane'?8:5,
+    trail:[],
+    realSpd,realAlt,
+    spawnTime:state.elapsed
+  });
+  
+  const names={missile:'БАЛЛИСТИЧЕСКАЯ РАКЕТА',plane:'САМОЛЁТ',uav:'БПЛА'};
+  addIntel('Обнаружена цель: '+names[type]+' — курс на '+target.name,'warn');
+  addDoc('intel','Обнаружена угроза',names[type]+' направляется к '+target.name+'. Высота: '+realAlt.toFixed(1)+' км, скорость: '+realSpd+' км/ч.');
+  playSound('alert');
+}
+
+// ============ ОГОНЬ ============
+function fireAt(target,launcherType){
+  const launcher=state.launchers
+    .filter(l=>l.type===launcherType&&l.ammo>0)
+    .sort((a,b)=>{
+      const da=Math.hypot(target.x-a.x,target.y-a.y);
+      const db=Math.hypot(target.x-b.x,target.y-b.y);
+      return da-db;
+    })[0];
+  
+  if(!launcher){
+    addIntel('Нет доступных '+launcherType.toUpperCase(),'crit');
+    return false;
+  }
+  const dist=Math.hypot(target.x-launcher.x,target.y-launcher.y);
+  const rangePx=launcher.range*Math.max(W,H);
+  if(dist>rangePx){
+    addIntel(launcherType.toUpperCase()+': цель вне зоны','warn');
+    return false;
+  }
+  launcher.ammo--;
+  updateAmmoUI();
+  
+  const dx=target.x-launcher.x,dy=target.y-launcher.y;
+  const d=Math.hypot(dx,dy);
+  const interceptSpd=launcher.speed*60;
+  state.projectiles.push({
+    x:launcher.x,y:launcher.y,
+    vx:dx/d*interceptSpd,vy:dy/d*interceptSpd,
+    target,targetThreat:target,type:launcher.type,
+    launcherId:state.launchers.indexOf(launcher),
+    trail:[]
+  });
+  playSound('launch');
+  addIntel('🚀 ПУСК '+launcher.type.toUpperCase()+' → '+targetTypeLabel(target.type),'ok');
+  addDoc('intercept','Произведён пуск',launcher.type.toUpperCase()+' произвёл пуск ракеты по цели: '+targetTypeLabel(target.type)+'. Дистанция: '+Math.round(dist)+'px.');
+  return true;
+}
+
+function targetTypeLabel(t){
+  return t==='missile'?'Ракета':t==='plane'?'Самолёт':'БПЛА';
+}
+
+// ============ РАЗМЕЩЕНИЕ ПВО ============
+function tryPlaceLauncher(x,y,type){
+  const totalLaunchers=state.launchers.length;
+  if(!settings.unlimited&&totalLaunchers>=settings.launcherLimit){
+    addIntel('Достигнут лимит систем ПВО ('+settings.launcherLimit+')','crit');
+    return false;
+  }
+  const cost=type==='s400'?settings.costS400:type==='pantsir'?settings.costPantsir:settings.costTunguska;
+  if(state.budget<cost){
+    addIntel('Недостаточно средств (нужно '+cost+', есть '+state.budget+')','crit');
+    return false;
+  }
+  state.budget-=cost;
+  document.getElementById('budget').textContent=state.budget;
+  const [lon,lat]=screenToGeo(x,y);
+  const def={
+    s400:{ammo:20,range:0.18,speed:10},
+    pantsir:{ammo:30,range:0.10,speed:8},
+    tunguska:{ammo:40,range:0.07,speed:6}
+  }[type];
+  state.launchers.push({type,x,y,lon,lat,...def});
+  updateAmmoUI();
+  playSound('deploy');
+  addIntel('✓ Размещён '+type.toUpperCase()+' ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]','ok');
+  addDoc('deploy','Развёрнута система ПВО',type.toUpperCase()+' развёрнут в точке ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]. Боезапас: '+def.ammo+' снарядов. Стоимость: '+cost+'💰.');
+  return true;
+}
+
+// ============ ВЗРЫВЫ ============
+function addExplosion(x,y,size=20,color='#f80'){
+  state.explosions.push({x,y,size,color,life:1,max:size});
+  playSound('explode');
+}
+
+// ============ ОБНОВЛЕНИЕ ============
+function update(dt){
+  if(state.paused)return;
+  state.elapsed+=dt;
+  
+  state.time+=dt*0.5;
+  if(state.time>=24*60)state.time-=24*60;
+  const h=Math.floor(state.time/60),m=Math.floor(state.time%60);
+  let phase='НОЧЬ';
+  if(h>=6&&h<10)phase='УТРО';
+  else if(h>=10&&h<18)phase='ДЕНЬ';
+  else if(h>=18&&h<22)phase='ВЕЧЕР';
+  document.getElementById('timeDisp').textContent=phase+' '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  document.getElementById('elapsed').textContent='⏱ '+formatElapsed(state.elapsed);
+  
+  if(settings.dayNight){
+    if(h>=6&&h<10)state.dayPhase=(h-6)/4;
+    else if(h>=10&&h<18)state.dayPhase=1;
+    else if(h>=18&&h<22)state.dayPhase=1-(h-18)/4;
+    else state.dayPhase=0;
+  }else state.dayPhase=0.7;
+  
+  state.radarAngle+=dt*1.2;
+  if(state.radarAngle>Math.PI*2)state.radarAngle-=Math.PI*2;
+  
+  state.lastSpawn+=dt;
+  const spawnInterval=5/(settings.intensity/100);
+  if(state.lastSpawn>spawnInterval){
+    state.lastSpawn=0;
+    if(Math.random()<0.75)spawnThreat();
+  }
+  
+  // Угрозы
+  for(let i=state.threats.length-1;i>=0;i--){
+    const t=state.threats[i];
+    t.x+=t.vx*dt;t.y+=t.vy*dt;
+    t.trail.push({x:t.x,y:t.y});
+    if(t.trail.length>20)t.trail.shift();
+    
+    const distR=Math.hypot(t.x-W/2,t.y-H/2);
+    const radarMax=Math.max(W,H)*0.5*(settings.radarRange/100);
+    if(distR<radarMax&&!t.detected){
+      t.detected=true;
+      t.detectedAt=performance.now();
+    }
+    
+    for(const c of state.cities){
+      const aliveObjs=c.objects.filter(o=>o.alive);
+      if(!aliveObjs.length)continue;
+      if(Math.hypot(t.x-c.x,t.y-c.y)<25){
+        const target=aliveObjs[Math.floor(Math.random()*aliveObjs.length)];
+        const dmg=30+Math.random()*50;
+        target.hp-=dmg;
+        addExplosion(t.x,t.y,35,'#f80');
+        
+        if(target.hp<=0){
+          target.hp=0;target.alive=false;
+          addIntel('УНИЧТОЖЕН: '+target.name+' в '+c.name,'crit');
+          addDoc('strike','Поражение объекта',target.icon+' '+target.name+' в г. '+c.name+' полностью уничтожен. Урон: '+Math.round(dmg)+'.');
+        }else{
+          addIntel('Повреждён: '+target.name+' в '+c.name+' ('+Math.round(target.hp)+'HP)','warn');
+          addDoc('strike','Повреждение объекта',target.icon+' '+target.name+' в г. '+c.name+' повреждён. Урон: '+Math.round(dmg)+'. Осталось HP: '+Math.round(target.hp)+'.');
+        }
+        
+        state.threats.splice(i,1);
+        updateObjsUI();
+        if(!state.cities.some(c=>c.objects.some(o=>o.alive))){
+          endGame();
+        }
+        break;
+      }
+    }
+    
+    if(t.x<-150||t.x>W+150||t.y<-150||t.y>H+150){
+      state.threats.splice(i,1);
+    }
+  }
+  
+  // Снаряды
+  for(let i=state.projectiles.length-1;i>=0;i--){
+    const p=state.projectiles[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.trail.push({x:p.x,y:p.y});
+    if(p.trail.length>25)p.trail.shift();
+    
+    let hit=false;
+    for(let j=state.threats.length-1;j>=0;j--){
+      const t=state.threats[j];
+      if(Math.hypot(p.x-t.x,p.y-t.y)<t.size+8){
+        t.hp--;
+        addExplosion(t.x,t.y,28,'#ff0');
+        if(t.hp<=0){
+          const pts=t.type==='missile'?100:t.type==='plane'?150:50;
+          state.score+=pts;
+          state.budget+=Math.floor(pts/5);
+          document.getElementById('score').textContent=state.score;
+          document.getElementById('budget').textContent=state.budget;
+          addIntel('✓ Цель поражена: '+targetTypeLabel(t.type)+' (+'+pts+'💰)','ok');
+          addDoc('intercept','Перехват цели',targetTypeLabel(t.type)+' уничтожен системой '+p.type.toUpperCase()+'. Получено: +'+pts+' очков, +'+Math.floor(pts/5)+'💰.');
+          state.threats.splice(j,1);
+          playSound('hit');
+        }
+        state.projectiles.splice(i,1);
+        hit=true;
+        break;
+      }
+    }
+    if(hit)continue;
+    
+    if(p.x<-80||p.x>W+80||p.y<-80||p.y>H+80){
+      state.projectiles.splice(i,1);
+    }
+  }
+  
+  for(let i=state.explosions.length-1;i>=0;i--){
+    const e=state.explosions[i];
+    e.life-=dt*1.8;
+    if(e.life<=0)state.explosions.splice(i,1);
+  }
+  
+  // Tooltip обновляется только при смене цели
+  updateTooltip();
+}
+
+function updateObjsUI(){
+  let alive=0,total=0;
+  state.cities.forEach(c=>c.objects.forEach(o=>{total++;if(o.alive)alive++;}));
+  document.getElementById('objs').textContent=alive+'/'+total;
+}
+
+function updateAmmoUI(){
+  const counts={s400:0,pantsir:0,tunguska:0};
+  const ammos={s400:0,pantsir:0,tunguska:0};
+  state.launchers.forEach(l=>{counts[l.type]++;ammos[l.type]+=l.ammo;});
+  document.getElementById('ammo1').textContent=ammos.s400;
+  document.getElementById('ammo2').textContent=ammos.pantsir;
+  document.getElementById('ammo3').textContent=ammos.tunguska;
+  document.getElementById('cnt1').textContent=counts.s400;
+  document.getElementById('cnt2').textContent=counts.pantsir;
+  document.getElementById('cnt3').textContent=counts.tunguska;
+}
+
+function endGame(){
+  state.running=false;
+  document.getElementById('finalScore').textContent=state.score;
+  document.getElementById('gameOver').classList.add('show');
+  addDoc('strike','КАТАСТРОФА','Все ключевые объекты на территории страны уничтожены. Система ПВО не справилась с угрозой.');
+}
+
+// ============ TOOLTIP ============
+function updateTooltip(){
+  const tip=document.getElementById('tooltip');
+  const t=state.hoveredTarget;
+  
+  if(!t||!t.detected){
+    if(state.currentTooltipTarget!==null){
+      tip.classList.remove('show');
+      state.currentTooltipTarget=null;
+    }
+    return;
+  }
+  
+  // Если цель та же — только обновляем значения, не пересоздаём DOM
+  if(state.currentTooltipTarget!==t){
+    state.currentTooltipTarget=t;
+    buildTooltipContent(t);
+  }else{
+    // Обновить только динамические значения
+    const age=(performance.now()-t.detectedAt)/1000;
+    const ageEl=tip.querySelector('[data-age]');
+    if(ageEl)ageEl.textContent=age.toFixed(1)+' с';
+  }
+  
+  tip.classList.add('show');
+  
+  // Позиция
+  let tx=t.x+25,ty=t.y-20;
+  if(tx+250>W)tx=t.x-260;
+  if(ty+220>H)ty=H-230;
+  if(ty<10)ty=10;
+  tip.style.left=tx+'px';
+  tip.style.top=ty+'px';
+  
+  // Мини-траектория
+  const cv=tip.querySelector('.traj-cv');
+  if(cv&&t.trail.length>1){
+    const c=cv.getContext('2d');
+    c.clearRect(0,0,200,30);
+    c.strokeStyle='#3f3';c.lineWidth=1.5;
+    c.beginPath();
+    const xs=t.trail.map(p=>p.x),ys=t.trail.map(p=>p.y);
+    const minX=Math.min(...xs),maxX=Math.max(...xs);
+    const minY=Math.min(...ys),maxY=Math.max(...ys);
+    const rx=maxX-minX||1,ry=maxY-minY||1;
+    t.trail.forEach((p,i)=>{
+      const x=(p.x-minX)/rx*190+5;
+      const y=25-(p.y-minY)/ry*20;
+      if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+    });
+    c.stroke();
+    const last=t.trail[t.trail.length-1];
+    const lx=(last.x-minX)/rx*190+5;
+    const ly=25-(last.y-minY)/ry*20;
+    c.fillStyle='#f33';
+    c.beginPath();c.arc(lx,ly,3,0,Math.PI*2);c.fill();
+  }
+}
+
+function buildTooltipContent(t){
+  const tip=document.getElementById('tooltip');
+  const typeName=targetTypeLabel(t.type);
+  const status=t.hp>1?'БОЕЗАПАС: '+t.hp:'ОДНОЧНАЯ';
+  const age=(performance.now()-t.detectedAt)/1000;
+  
+  // Системы ПВО
+  const systems={};
+  ['s400','pantsir','tunguska'].forEach(tp=>{
+    const launchers=state.launchers.filter(l=>l.type===tp&&l.ammo>0);
+    if(!launchers.length){systems[tp]={inRange:false,ammo:0,dist:0};return;}
+    const closest=launchers.sort((a,b)=>Math.hypot(t.x-a.x,t.y-a.y)-Math.hypot(t.x-b.x,t.y-b.y))[0];
+    const d=Math.hypot(t.x-closest.x,t.y-closest.y);
+    const rangePx=closest.range*Math.max(W,H);
+    systems[tp]={inRange:d<=rangePx,ammo:launchers.reduce((s,l)=>s+l.ammo,0),dist:Math.round(d),count:launchers.length};
+  });
+  
+  let html='<h4>🎯 '+typeName+'</h4>';
+  html+='<div class="row"><span>Скорость:</span><span>'+t.realSpd+' км/ч</span></div>';
+  html+='<div class="row"><span>Высота:</span><span>'+t.realAlt.toFixed(1)+' км</span></div>';
+  html+='<div class="row"><span>Статус:</span><span>'+status+'</span></div>';
+  html+='<div class="row"><span>Цель:</span><span>'+t.target.name+'</span></div>';
+  html+='<div class="row"><span>Обнаружена:</span><span data-age>'+age.toFixed(1)+' с</span></div>';
+  html+='<div class="traj"><canvas class="traj-cv" width="200" height="30"></canvas></div>';
+  html+='<div class="actions">';
+  const labels={s400:'🚀 С-400',pantsir:'🛡 ПАНЦИРЬ',tunguska:'⚡ ТУНГУСКА'};
+  ['s400','pantsir','tunguska'].forEach(tp=>{
+    const s=systems[tp];
+    const ok=s.inRange&&s.ammo>0;
+    const dis=ok?'':'disabled style="opacity:.4;cursor:not-allowed"';
+    const title=ok?'В зоне: '+s.dist+'px (×'+s.count+')':'Нет в зоне / нет снарядов';
+    html+='<button class="btn" data-fire="'+tp+'" '+dis+' title="'+title+'">'+labels[tp]+' ('+s.ammo+')</button>';
+  });
+  html+='</div>';
+  
+  tip.innerHTML=html;
+}
+
+// Делегирование событий для кнопок огня в tooltip
+document.getElementById('tooltip').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-fire]');
+  if(!btn||btn.disabled)return;
+  e.stopPropagation();
+  const tp=btn.dataset.fire;
+  const t=state.hoveredTarget||state.currentTooltipTarget;
+  if(t&&t.detected){
+    if(fireAt(t,tp)){
+      // Успешный пуск — скрыть tooltip на мгновение
+      state.currentTooltipTarget=null;
+      document.getElementById('tooltip').classList.remove('show');
+    }
+  }
+});
+
+// ============ ОТРИСОВКА ============
+function draw(){
+  const bgR=5+state.dayPhase*30;
+  const bgG=10+state.dayPhase*40;
+  const bgB=5+state.dayPhase*20;
+  ctx.fillStyle=`rgb(${bgR},${bgG},${bgB})`;
+  ctx.fillRect(0,0,W,H);
+  
+  ctx.strokeStyle=`rgba(0,${80+state.dayPhase*40},0,${0.08+state.dayPhase*0.08})`;
+  ctx.lineWidth=1;
+  const gridSize=60;
+  for(let x=0;x<W;x+=gridSize){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=gridSize){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  
+  drawRussia();
+  
+  // Города
+  for(const c of state.cities){
+    const aliveObjs=c.objects.filter(o=>o.alive);
+    const total=c.objects.length;
+    const ratio=aliveObjs.length/total;
+    let col;
+    if(ratio>0.7)col='#3f3';
+    else if(ratio>0.3)col='#fa0';
+    else if(ratio>0)col='#f60';
+    else col='#600';
+    
+    ctx.fillStyle=col;
+    ctx.shadowBlur=12;ctx.shadowColor=col;
+    ctx.beginPath();ctx.arc(c.x,c.y,7,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    
+    c.objects.forEach((o,i)=>{
+      const ang=(i/c.objects.length)*Math.PI*2-Math.PI/2;
+      const ox=c.x+Math.cos(ang)*18;
+      const oy=c.y+Math.sin(ang)*18;
+      ctx.fillStyle=o.alive?col:'#400';
+      ctx.font='10px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(o.icon,ox,oy);
+    });
+    
+    ctx.fillStyle='#cfc';
+    ctx.font='bold 11px Courier New';
+    ctx.textAlign='center';
+    ctx.fillText(c.name,c.x,c.y-28);
+    ctx.fillStyle='#6a6';
+    ctx.font='9px Courier New';
+    ctx.fillText(aliveObjs.length+'/'+total+' об.',c.x,c.y+28);
+  }
+  
+  // Радар
+  const radarMax=Math.max(W,H)*0.5*(settings.radarRange/100);
+  ctx.strokeStyle='rgba(0,255,0,0.15)';
+  ctx.lineWidth=1;
+  for(let r=radarMax/5;r<=radarMax;r+=radarMax/5){
+    ctx.beginPath();ctx.arc(W/2,H/2,r,0,Math.PI*2);ctx.stroke();
+  }
+  
+  const sweepGrad=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,radarMax);
+  sweepGrad.addColorStop(0,'rgba(0,255,0,0)');
+  sweepGrad.addColorStop(1,'rgba(0,255,0,0.25)');
+  ctx.fillStyle=sweepGrad;
+  ctx.beginPath();
+  ctx.moveTo(W/2,H/2);
+  ctx.arc(W/2,H/2,radarMax,state.radarAngle-0.35,state.radarAngle);
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.strokeStyle='#3f3';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(W/2,H/2);
+  ctx.lineTo(W/2+Math.cos(state.radarAngle)*radarMax,H/2+Math.sin(state.radarAngle)*radarMax);
+  ctx.stroke();
+  
+  // Системы ПВО
+  for(const l of state.launchers){
+    const col=l.type==='s400'?'#3af':l.type==='pantsir'?'#fa3':'#af3';
+    const rangePx=l.range*Math.max(W,H);
+    if(state.mode===l.type){
+      ctx.strokeStyle=col+'40';
+      ctx.lineWidth=1;
+      ctx.setLineDash([5,5]);
+      ctx.beginPath();ctx.arc(l.x,l.y,rangePx,0,Math.PI*2);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.strokeStyle=col;
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(l.x,l.y,10,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=col;
+    ctx.fillRect(l.x-3,l.y-3,6,6);
+    ctx.font='9px Courier New';
+    ctx.textAlign='center';
+    ctx.fillText(l.type.toUpperCase(),l.x,l.y+20);
+  }
+  
+  // Угрозы
+  for(const t of state.threats){
+    if(!t.detected)continue;
+    const age=(performance.now()-t.detectedAt)/1000;
+    const alpha=Math.min(1,age);
+    
+    ctx.strokeStyle=t.type==='missile'?`rgba(255,80,80,${alpha*0.3})`:t.type==='plane'?`rgba(255,200,80,${alpha*0.3})`:`rgba(255,255,80,${alpha*0.3})`;
+    ctx.lineWidth=1;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(t.x,t.y);
+    ctx.lineTo(t.target.x,t.target.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.strokeStyle=t.type==='missile'?`rgba(255,80,80,${alpha*0.6})`:t.type==='plane'?`rgba(255,200,80,${alpha*0.6})`:`rgba(255,255,80,${alpha*0.6})`;
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    t.trail.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+    ctx.stroke();
+    
+    ctx.fillStyle=t.type==='missile'?`rgba(255,80,80,${alpha})`:t.type==='plane'?`rgba(255,200,80,${alpha})`:`rgba(255,255,80,${alpha})`;
+    ctx.shadowBlur=10;ctx.shadowColor=ctx.fillStyle;
+    if(t.type==='missile'){
+      const ang=Math.atan2(t.vy,t.vx);
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(8,0);ctx.lineTo(-5,-4);ctx.lineTo(-5,4);ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }else if(t.type==='plane'){
+      const ang=Math.atan2(t.vy,t.vx);
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(10,0);ctx.lineTo(-6,-8);ctx.lineTo(-3,0);ctx.lineTo(-6,8);ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }else{
+      ctx.fillRect(t.x-t.size/2,t.y-t.size/2,t.size,t.size);
+    }
+    ctx.shadowBlur=0;
+    
+    ctx.fillStyle=`rgba(255,255,255,${alpha*0.8})`;
+    ctx.font='9px Courier New';
+    ctx.textAlign='left';
+    const label=t.type==='missile'?'РКТ':t.type==='plane'?'СМЛ':'БПЛА';
+    ctx.fillText(label+' '+t.realAlt.toFixed(0)+'km',t.x+t.size+5,t.y+3);
+    
+    if(state.hoveredTarget===t){
+      ctx.strokeStyle=`rgba(255,255,0,${0.5+Math.sin(performance.now()/150)*0.3})`;
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(t.x,t.y,18,0,Math.PI*2);ctx.stroke();
+    }
+  }
+  
+  // Снаряды
+  for(const p of state.projectiles){
+    const col=p.type==='s400'?'#3af':p.type==='pantsir'?'#fa3':'#af3';
+    ctx.strokeStyle=col;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    p.trail.forEach((pt,i)=>{if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);});
+    ctx.stroke();
+    ctx.fillStyle='#fff';
+    ctx.shadowBlur=10;ctx.shadowColor=col;
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+  }
+  
+  // Взрывы
+  for(const e of state.explosions){
+    const r=e.max*(1-e.life);
+    ctx.strokeStyle=e.color;
+    ctx.globalAlpha=e.life;
+    ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=e.color;
+    ctx.globalAlpha=e.life*0.4;
+    ctx.beginPath();ctx.arc(e.x,e.y,r*0.6,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
+  }
+  
+  if(state.running){
+    ctx.strokeStyle='rgba(0,255,0,0.4)';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(state.mouseX-12,state.mouseY);ctx.lineTo(state.mouseX-4,state.mouseY);
+    ctx.moveTo(state.mouseX+4,state.mouseY);ctx.lineTo(state.mouseX+12,state.mouseY);
+    ctx.moveTo(state.mouseX,state.mouseY-12);ctx.lineTo(state.mouseX,state.mouseY-4);
+    ctx.moveTo(state.mouseX,state.mouseY+4);ctx.lineTo(state.mouseX,state.mouseY+12);
+    ctx.stroke();
+  }
+}
+
+function drawRussia(){
+  if(mapScreenPts.length<2)return;
+  ctx.fillStyle='rgba(0,60,0,'+(0.15+state.dayPhase*0.1)+')';
+  ctx.beginPath();
+  mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.strokeStyle='rgba(0,200,0,0.5)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
+  ctx.closePath();
+  ctx.stroke();
+  
+  ctx.fillStyle='rgba(100,150,100,0.4)';
+  ctx.font='italic 10px Courier New';
+  ctx.textAlign='center';
+  const labels=[
+    ['БАЛТИКА',22,56],['БЕЛОЕ М.',36,66],['БАРЕНЦЕВО М.',45,73],
+    ['КАРСКОЕ М.',70,75],['МОРЕ ЛАПТЕВЫХ',115,74],
+    ['ВОСТОЧНО-СИБ.',155,70],['ЧУКОТСКОЕ М.',-170,68],
+    ['БЕРИНГОВО М.',-170,60],['ОХОТСКОЕ М.',148,58],
+    ['ЯПОМСКОЕ М.',138,45],['ЧЁРНОЕ М.',35,43],['КАСПИЙ',51,43]
+  ];
+  labels.forEach(l=>{
+    const [x,y]=geoToScreen(l[1],l[2]);
+    ctx.fillText(l[0],x,y);
+  });
+}
+
+// ============ ВВОД ============
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  state.mouseX=e.clientX-r.left;
+  state.mouseY=e.clientY-r.top;
+  let closest=null,minD=25;
+  for(const t of state.threats){
+    if(!t.detected)continue;
+    const d=Math.hypot(t.x-state.mouseX,t.y-state.mouseY);
+    if(d<minD){minD=d;closest=t}
+  }
+  if(state.hoveredTarget!==closest){
+    state.hoveredTarget=closest;
+    state.currentTooltipTarget=null; // принудительно перерисовать tooltip
+  }
+  canvas.style.cursor=closest?'crosshair':(state.mode==='place'?'copy':'default');
+});
+
+canvas.addEventListener('click',e=>{
+  if(!state.running||state.paused)return;
+  const r=canvas.getBoundingClientRect();
+  const x=e.clientX-r.left,y=e.clientY-r.top;
+  
+  if(state.mode==='place'){
+    // Показать меню выбора системы
+    showPlaceMenu(x,y);
+    return;
+  }
+  
+  // Режим огня — если есть наведённая цель, стреляем текущим режимом
+  if(state.mode!=='radar'&&state.hoveredTarget){
+    fireAt(state.hoveredTarget,state.mode);
+  }
+});
+
+canvas.addEventListener('touchmove',e=>{
+  if(e.touches.length){
+    const r=canvas.getBoundingClientRect();
+    state.mouseX=e.touches[0].clientX-r.left;
+    state.mouseY=e.touches[0].clientY-r.top;
+    let closest=null,minD=30;
+    for(const t of state.threats){
+      if(!t.detected)continue;
+      const d=Math.hypot(t.x-state.mouseX,t.y-state.mouseY);
+      if(d<minD){minD=d;closest=t}
+    }
+    if(state.hoveredTarget!==closest){
+      state.hoveredTarget=closest;
+      state.currentTooltipTarget=null;
+    }
+  }
+},{passive:true});
+
+canvas.addEventListener('touchend',e=>{
+  if(!state.running||state.paused)return;
+  if(state.mode==='place'){
+    showPlaceMenu(state.mouseX,state.mouseY);
+  }else if(state.mode!=='radar'&&state.hoveredTarget){
+    fireAt(state.hoveredTarget,state.mode);
+  }
+});
+
+// ============ МЕНЮ РАЗМЕЩЕНИЯ ============
+let pendingPlacePos=null;
+function showPlaceMenu(x,y){
+  pendingPlacePos={x,y};
+  const menu=document.getElementById('placeMenu');
+  document.getElementById('pmCostS400').textContent=settings.costS400+'💰';
+  document.getElementById('pmCostPantsir').textContent=settings.costPantsir+'💰';
+  document.getElementById('pmCostTunguska').textContent=settings.costTunguska+'💰';
+  document.getElementById('pmLimit').textContent=settings.unlimited?'∞':settings.launcherLimit;
+  
+  let mx=x+10,my=y+10;
+  if(mx+230>W)mx=x-240;
+  if(my+200>H)my=y-210;
+  menu.style.left=mx+'px';
+  menu.style.top=my+'px';
+  menu.classList.add('show');
+}
+function hidePlaceMenu(){
+  document.getElementById('placeMenu').classList.remove('show');
+  pendingPlacePos=null;
+}
+
+document.querySelectorAll('#placeMenu .item').forEach(item=>{
+  item.addEventListener('click',e=>{
+    e.stopPropagation();
+    const type=item.dataset.place;
+    if(pendingPlacePos){
+      tryPlaceLauncher(pendingPlacePos.x,pendingPlacePos.y,type);
+    }
+    hidePlaceMenu();
+  });
+});
+
+// Закрытие меню при клике вне
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('placeMenu');
+  if(menu.classList.contains('show')&&!menu.contains(e.target)&&e.target!==canvas){
+    hidePlaceMenu();
+  }
+});
+
+// ============ РЕЖИМЫ ============
+function setMode(m){
+  state.mode=m;
+  document.querySelectorAll('.controls .btn').forEach(b=>b.classList.remove('active'));
+  const map={radar:'modeRadar',s400:'modeS400',pantsir:'modePantsir',tunguska:'modeTunguska',place:'modePlace'};
+  if(map[m])document.getElementById(map[m]).classList.add('active');
+  
+  const hint=document.getElementById('placeHint');
+  if(m==='place'){
+    hint.textContent='⊕ РЕЖИМ РАЗМЕЩЕНИЯ — КЛИКНИТЕ ПО КАРТЕ';
+    hint.classList.add('show');
+  }else{
+    hint.classList.remove('show');
+  }
+  hidePlaceMenu();
+}
+
+document.getElementById('modeRadar').onclick=()=>setMode('radar');
+document.getElementById('modeS400').onclick=()=>setMode(state.mode==='s400'?'radar':'s400');
+document.getElementById('modePantsir').onclick=()=>setMode(state.mode==='pantsir'?'radar':'pantsir');
+document.getElementById('modeTunguska').onclick=()=>setMode(state.mode==='tunguska'?'radar':'tunguska');
+document.getElementById('modePlace').onclick=()=>setMode(state.mode==='place'?'radar':'place');
+
+// ============ НАСТРОЙКИ ============
+document.getElementById('btnSettings').onclick=()=>{
+  document.getElementById('settingsModal').classList.add('show');
+};
+document.getElementById('closeSettings').onclick=()=>{
+  document.getElementById('settingsModal').classList.remove('show');
+};
+document.querySelectorAll('.toggle').forEach(t=>{
+  t.onclick=()=>{
+    t.classList.toggle('on');
+    const k=t.dataset.key;
+    settings[k]=t.classList.contains('on');
+    if(k==='sound'&&!settings.sound)speechSynthesis.cancel();
+  };
+});
+document.getElementById('radarRange').oninput=e=>settings.radarRange=+e.target.value;
+document.getElementById('speedRange').oninput=e=>settings.speed=+e.target.value;
+document.getElementById('intensityRange').oninput=e=>settings.intensity=+e.target.value;
+document.getElementById('launcherLimit').oninput=e=>settings.launcherLimit=+e.target.value;
+document.getElementById('costS400').oninput=e=>settings.costS400=+e.target.value;
+document.getElementById('costPantsir').oninput=e=>settings.costPantsir=+e.target.value;
+document.getElementById('costTunguska').oninput=e=>settings.costTunguska=+e.target.value;
+document.getElementById('startBudget').oninput=e=>settings.startBudget=+e.target.value;
+
+// ============ ДОКУМЕНТЫ ============
+document.getElementById('btnDocs').onclick=()=>{
+  renderDocs();
+  document.getElementById('docsModal').classList.add('show');
+};
+document.getElementById('closeDocs').onclick=()=>{
+  document.getElementById('docsModal').classList.remove('show');
+};
+function renderDocs(){
+  const list=document.getElementById('docsList');
+  if(!state.docs.length){
+    list.innerHTML='<div style="text-align:center;color:#6a6;padding:20px">Документов пока нет. Ожидайте событий.</div>';
+    return;
+  }
+  list.innerHTML=state.docs.map(d=>{
+    return '<div class="doc-entry '+d.type+'">'+
+      '<div class="time">⏱ '+d.time+' (с начала: '+d.elapsed+')</div>'+
+      '<div class="title">'+d.title+'</div>'+
+      '<div class="desc">'+d.desc+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+// Пауза
+document.getElementById('btnPause').onclick=()=>{
+  state.paused=!state.paused;
+  document.getElementById('btnPause').textContent=state.paused?'▶':'⏸';
+};
+
+// ============ СТАРТ ============
+document.getElementById('startBtn').onclick=()=>{
+  initAudio();
+  document.getElementById('startScreen').style.display='none';
+  state.budget=settings.startBudget;
+  document.getElementById('budget').textContent=state.budget;
+  resize();
+  initCities();
+  initLaunchers();
+  updateAmmoUI();
+  updateObjsUI();
+  state.running=true;
+  setMode('radar');
+  addIntel('Система ПВО активирована. Ожидайте целей.','ok');
+  addIntel('Разведка ведёт наблюдение за воздушным пространством.','info');
+  addDoc('deploy','Активация системы','Система ПВО "МИР НАД ГОЛОВОЙ" переведена в боевой режим. Начальный бюджет: '+state.budget+'💰. Начальное развёртывание: 3 системы (С-400, Панцирь-С1, Тунгуска-М).');
+};
+
+// ============ ЦИКЛ ============
+let lastT=performance.now();
+function loop(t){
+  const dt=Math.min(0.1,(t-lastT)/1000);
+  lastT=t;
+  if(state.running){
+    update(dt);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+resize();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
+```
