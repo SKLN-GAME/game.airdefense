@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -25,6 +24,8 @@
   .btn.danger:hover{box-shadow:0 0 8px #f33}
   .btn.place{border-color:#3af;color:#9cf}
   .btn.place.active{background:linear-gradient(180deg,#0a3a6a,#0a1a3a);border-color:#3af;color:#9cf}
+  .btn.budget-btn{border-color:#fc6;color:#fc6;font-weight:bold}
+  .btn.budget-btn:hover{background:linear-gradient(180deg,#4a3a0a,#2a1a0a);box-shadow:0 0 8px #fc6}
   .intel{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:260px;max-height:55vh;z-index:5;pointer-events:auto;overflow:hidden}
   .intel .msg{font-size:10px;padding:5px 7px;border-left:2px solid #3a7a3a;margin-bottom:3px;background:rgba(0,20,0,.7);line-height:1.35;animation:slideIn .3s}
   .intel .msg.warn{border-left-color:#fa0;color:#fc6}
@@ -100,6 +101,9 @@
   .save-btn:hover{background:#3a7a3a;box-shadow:0 0 15px #3f3}
   .swarm-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(80,0,0,.95);border:2px solid #f33;border-radius:4px;padding:15px 25px;z-index:15;pointer-events:none;font-size:14px;color:#f88;letter-spacing:2px;display:none;animation:blink 1s infinite;text-align:center}
   .swarm-alert.show{display:block}
+  .speed-control{display:flex;gap:4px;align-items:center}
+  .speed-control .btn{min-width:40px;padding:6px 10px;font-size:11px}
+  .speed-control .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
   @media(max-width:768px){
     .intel{width:170px;max-height:35vh}
     .intel .msg{font-size:9px;padding:3px 5px}
@@ -125,7 +129,7 @@
     <div class="panel">
       <h3>⚔ СТАТУС ПВО</h3>
       <div class="stat">Счёт: <b id="score">0</b></div>
-      <div class="stat">💰 Бюджет: <b id="budget">2000</b></div>
+      <div class="stat">💰 Бюджет: <b id="budget">2000</b> <button class="btn budget-btn" id="addBudget" style="padding:2px 8px;font-size:10px;min-width:auto;margin-left:4px">+500</button></div>
       <div class="stat">Объекты: <b id="objs">0/0</b></div>
       <div class="stat">Волна: <b id="wave">1</b></div>
     </div>
@@ -133,6 +137,13 @@
       <h3>🕐 ХРОНОМЕТРАЖ</h3>
       <div class="stat" id="timeDisp">ДЕНЬ 06:00</div>
       <div class="stat" style="font-size:10px;color:#6a6" id="elapsed">00:00</div>
+      <div class="speed-control" style="margin-top:6px;justify-content:center">
+        <span style="font-size:9px;color:#6a6;margin-right:4px">СКОР:</span>
+        <button class="btn active" data-speed="1">×1</button>
+        <button class="btn" data-speed="5">×5</button>
+        <button class="btn" data-speed="10">×10</button>
+        <button class="btn" data-speed="20">×20</button>
+      </div>
     </div>
     <div class="panel">
       <h3>🎯 АРСЕНАЛ</h3>
@@ -186,6 +197,7 @@
     <div class="modal-box">
       <h2>⚙ НАСТРОЙКИ МИССИИ</h2>
       <div class="setting-row"><label>💰 Начальный капитал</label><input type="number" class="num-input" id="startBudget" value="2000" min="500" step="100"></div>
+      <div class="setting-row"><label>💰 Пополнение бюджета (кнопка +)</label><input type="number" class="num-input" id="budgetAdd" value="500" min="100" step="100"></div>
       <div class="setting-row"><label>🚀 Баллистические ракеты</label><div class="toggle on" data-key="missiles"></div></div>
       <div class="setting-row"><label>✈ Самолёты противника</label><div class="toggle on" data-key="planes"></div></div>
       <div class="setting-row"><label>🛸 БПЛА (дроны)</label><div class="toggle on" data-key="uavs"></div></div>
@@ -307,20 +319,12 @@ function buildMap(){
   if(state.launchers.length)state.launchers.forEach(l=>{const [x,y]=geoToScreen(l.lon,l.lat);l.wx=x;l.wy=y;});
 }
 
-// ============ КАМЕРА ============
 const camera={x:0,y:0,zoom:1,targetZoom:1};
 function worldToScreen(wx,wy){
   return [(wx-camera.x)*camera.zoom+W/2,(wy-camera.y)*camera.zoom+H/2];
 }
 function screenToWorld(sx,sy){
   return [(sx-W/2)/camera.zoom+camera.x,(sy-H/2)/camera.zoom+camera.y];
-}
-function clampCamera(){
-  // Центрируем по центру карты по умолчанию
-  const [cx,cy]=geoToScreen(90,58);
-  const maxPan=mapBaseW*0.5;
-  camera.x=Math.max(cx-maxPan,Math.min(cx+maxPan,camera.x));
-  camera.y=Math.max(cy-maxPan,Math.min(cy+maxPan,camera.y));
 }
 
 const CITY_DEFS=[
@@ -346,7 +350,7 @@ const settings={
   launcherLimit:8,unlimited:false,
   costS400:500,costPantsir:300,costTunguska:150,
   reloadS400:8,reloadPantsir:4,reloadTunguska:2.5,
-  startBudget:2000
+  startBudget:2000,budgetAdd:500
 };
 
 const state={
@@ -363,7 +367,7 @@ const state={
   lastSpawn:0,
   docs:[],
   currentTooltipTarget:null,
-  swarmCooldown:0
+  timeMultiplier:1
 };
 
 // ============ ИНИЦИАЛИЗАЦИЯ ============
@@ -445,7 +449,8 @@ function speak(text){
   speechSynthesis.speak(u);
 }
 
-// ============ УГРОЗЫ ============
+// ============ УГРОЗЫ (РЕАЛИСТИЧНЫЕ СКОРОСТИ) ============
+// При х1: ракета летит ~25-40 сек до города, самолёт ~60-90 сек, БПЛА ~120-180 сек
 function spawnThreat(){
   const types=[];
   if(settings.missiles)types.push('missile','missile');
@@ -459,7 +464,6 @@ function spawnThreat(){
   else if(side===1){x=W+30;y=Math.random()*H}
   else if(side===2){x=Math.random()*W;y=H+30}
   else{x=-30;y=Math.random()*H}
-  // Переводим в мировые координаты
   const [wx,wy]=screenToWorld(x,y);
   
   const aliveCities=state.cities.filter(c=>c.objects.some(o=>o.alive));
@@ -468,7 +472,11 @@ function spawnThreat(){
   const dx=target.wx-wx,dy=target.wy-wy;
   const dist=Math.hypot(dx,dy);
   
-  const baseSpd=type==='missile'?35:type==='plane'?18:10;
+  // РЕАЛИСТИЧНЫЕ СКОРОСТИ (пикс/сек при х1)
+  // Ракета: ~25 px/s (долетит за ~30-50 сек на среднюю дистанцию)
+  // Самолёт: ~12 px/s (долетит за ~60-100 сек)
+  // БПЛА: ~6 px/s (долетит за ~120-200 сек)
+  const baseSpd=type==='missile'?25:type==='plane'?12:6;
   const spd=baseSpd*(settings.speed/100);
   const realSpd=type==='missile'?7500:type==='plane'?950:180;
   const realAlt=type==='missile'?(80+Math.random()*220):type==='plane'?(8+Math.random()*4):(0.3+Math.random()*4);
@@ -491,7 +499,6 @@ function spawnThreat(){
   playSound('alert');
 }
 
-// Массовая атака БПЛА
 function spawnSwarm(targetCity){
   const count=12+Math.floor(Math.random()*8);
   addIntel('⚠ МАССОВАЯ АТАКА: '+count+' БПЛА на '+targetCity.name+'!','crit');
@@ -515,7 +522,7 @@ function spawnSwarm(targetCity){
       
       const dx=targetCity.wx-x,dy=targetCity.wy-y;
       const dist=Math.hypot(dx,dy);
-      const spd=10*(settings.speed/100)*(0.8+Math.random()*0.4);
+      const spd=6*(settings.speed/100)*(0.8+Math.random()*0.4);
       
       state.threats.push({
         type:'uav',wx:x,wy:y,
@@ -558,7 +565,6 @@ function fireAt(target,launcherType,launcherId){
     addIntel(launcherType.toUpperCase()+': цель вне зоны','warn');
     return false;
   }
-  // Проверка перезарядки
   const reloadTime=launcher.type==='s400'?settings.reloadS400:launcher.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
   const now=state.elapsed;
   if(now-launcher.lastFire<reloadTime){
@@ -569,10 +575,12 @@ function fireAt(target,launcherType,launcherId){
   launcher.ammo--;
   launcher.lastFire=now;
   updateAmmoUI();
+  launcherListDirty=true;
   
   const dx=target.wx-launcher.wx,dy=target.wy-launcher.wy;
   const d=Math.hypot(dx,dy);
-  const interceptSpd=launcher.speed*60;
+  // Скорость снаряда ПВО — быстрее цели, но реалистично
+  const interceptSpd=launcher.speed*40; // ~240-400 px/s
   state.projectiles.push({
     wx:launcher.wx,wy:launcher.wy,
     vx:dx/d*interceptSpd,vy:dy/d*interceptSpd,
@@ -613,25 +621,30 @@ function tryPlaceLauncher(wx,wy,type){
   const id=state.launchers.length?Math.max(...state.launchers.map(l=>l.id))+1:0;
   state.launchers.push({type,wx,wy,lon,lat,...def,auto:false,lastFire:0,id});
   updateAmmoUI();
-  renderLauncherList();
+  launcherListDirty=true;
   playSound('deploy');
   addIntel('✓ Размещён '+type.toUpperCase()+' ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]','ok');
   addDoc('deploy','Развёрнута система ПВО',type.toUpperCase()+' развёрнут в точке ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]. Боезапас: '+def.ammo+' снарядов. Стоимость: '+cost+'💰.');
   return true;
 }
 
-// ============ ВЗРЫВЫ ============
 function addExplosion(wx,wy,size=20,color='#f80'){
   state.explosions.push({wx,wy,size,color,life:1,max:size});
   playSound('explode');
 }
 
 // ============ ОБНОВЛЕНИЕ ============
+let launcherListDirty=true;
+let launcherListTimer=0;
+
 function update(dt){
   if(state.paused)return;
-  state.elapsed+=dt;
   
-  state.time+=dt*0.5;
+  // Применяем множитель скорости ко всему
+  const effDt=dt*state.timeMultiplier;
+  state.elapsed+=effDt;
+  
+  state.time+=effDt*0.5;
   if(state.time>=24*60)state.time-=24*60;
   const h=Math.floor(state.time/60),m=Math.floor(state.time%60);
   let phase='НОЧЬ';
@@ -639,7 +652,7 @@ function update(dt){
   else if(h>=10&&h<18)phase='ДЕНЬ';
   else if(h>=18&&h<22)phase='ВЕЧЕР';
   document.getElementById('timeDisp').textContent=phase+' '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
-  document.getElementById('elapsed').textContent='⏱ '+formatElapsed(state.elapsed);
+  document.getElementById('elapsed').textContent='⏱ '+formatElapsed(state.elapsed)+' (×'+state.timeMultiplier+')';
   
   if(settings.dayNight){
     if(h>=6&&h<10)state.dayPhase=(h-6)/4;
@@ -648,28 +661,26 @@ function update(dt){
     else state.dayPhase=0;
   }else state.dayPhase=0.7;
   
-  state.radarAngle+=dt*1.2;
+  state.radarAngle+=effDt*1.2;
   if(state.radarAngle>Math.PI*2)state.radarAngle-=Math.PI*2;
   
-  state.lastSpawn+=dt;
+  state.lastSpawn+=effDt;
   const spawnInterval=5/(settings.intensity/100);
   if(state.lastSpawn>spawnInterval){
     state.lastSpawn=0;
     if(Math.random()<0.75)spawnThreat();
   }
   
-  // Зум плавный
   camera.zoom+=(camera.targetZoom-camera.zoom)*0.15;
   
-  // Угрозы
+  // Угрозы — все движения умножаются на effDt
   for(let i=state.threats.length-1;i>=0;i--){
     const t=state.threats[i];
-    t.wx+=t.vx*dt;t.wy+=t.vy*dt;
+    t.wx+=t.vx*effDt;t.wy+=t.vy*effDt;
     t.trail.push({wx:t.wx,wy:t.wy});
     if(t.trail.length>20)t.trail.shift();
     
     const [sx,sy]=worldToScreen(t.wx,t.wy);
-    const [cx,cy]=worldToScreen(0,0); // центр карты в screen
     const distR=Math.hypot(sx-W/2,sy-H/2);
     const radarMax=Math.max(W,H)*0.5*(settings.radarRange/100);
     if(distR<radarMax&&!t.detected){
@@ -709,13 +720,12 @@ function update(dt){
     }
   }
   
-  // АВТОЗАЩИТА систем ПВО
+  // АВТОЗАЩИТА — работает для ВСЕХ систем с включённым авто
   for(const l of state.launchers){
     if(!l.auto||l.ammo<=0)continue;
     const reloadTime=l.type==='s400'?settings.reloadS400:l.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     if(state.elapsed-l.lastFire<reloadTime)continue;
     const rangePx=l.range*Math.max(W,H);
-    // Найти ближайшую обнаруженную угрозу в радиусе
     let best=null,bestD=rangePx;
     for(const t of state.threats){
       if(!t.detected)continue;
@@ -730,7 +740,7 @@ function update(dt){
   // Снаряды
   for(let i=state.projectiles.length-1;i>=0;i--){
     const p=state.projectiles[i];
-    p.wx+=p.vx*dt;p.wy+=p.vy*dt;
+    p.wx+=p.vx*effDt;p.wy+=p.vy*effDt;
     p.trail.push({wx:p.wx,wy:p.wy});
     if(p.trail.length>25)p.trail.shift();
     
@@ -765,12 +775,19 @@ function update(dt){
   
   for(let i=state.explosions.length-1;i>=0;i--){
     const e=state.explosions[i];
-    e.life-=dt*1.8;
+    e.life-=effDt*1.8;
     if(e.life<=0)state.explosions.splice(i,1);
   }
   
   updateTooltip();
-  renderLauncherList();
+  
+  // Обновляем список систем ПВО не каждый кадр, а раз в 0.3 сек
+  launcherListTimer+=dt;
+  if(launcherListTimer>0.3||launcherListDirty){
+    renderLauncherList();
+    launcherListTimer=0;
+    launcherListDirty=false;
+  }
 }
 
 function updateObjsUI(){
@@ -894,7 +911,6 @@ function buildTooltipContent(t){
   tip.innerHTML=html;
 }
 
-// Делегирование событий для кнопок огня в tooltip
 document.getElementById('tooltip').addEventListener('click',e=>{
   const btn=e.target.closest('[data-fire]');
   if(!btn||btn.disabled)return;
@@ -909,6 +925,32 @@ document.getElementById('tooltip').addEventListener('click',e=>{
   }
 });
 
+// ============ ГЛОБАЛЬНОЕ ЗАКРЫТИЕ ОКОН ============
+function closeAllOverlays(){
+  document.getElementById('tooltip').classList.remove('show');
+  state.currentTooltipTarget=null;
+  state.hoveredTarget=null;
+  hidePlaceMenu();
+  // Модалки закрываются только по клику на фон (ниже)
+}
+
+document.addEventListener('click',e=>{
+  // Закрыть tooltip если клик не по нему и не по canvas
+  if(!e.target.closest('#tooltip')&&!e.target.closest('canvas')){
+    document.getElementById('tooltip').classList.remove('show');
+    state.currentTooltipTarget=null;
+    state.hoveredTarget=null;
+  }
+  // Закрыть placeMenu
+  if(!e.target.closest('#placeMenu')&&!e.target.closest('canvas')){
+    hidePlaceMenu();
+  }
+  // Закрыть модалки если клик по фону модалки
+  if(e.target.classList.contains('modal')){
+    e.target.classList.remove('show');
+  }
+});
+
 // ============ ОТРИСОВКА ============
 function draw(){
   const bgR=5+state.dayPhase*30;
@@ -918,20 +960,10 @@ function draw(){
   ctx.fillRect(0,0,W,H);
   
   ctx.save();
-  // Применяем камеру
   ctx.translate(W/2,H/2);
   ctx.scale(camera.zoom,camera.zoom);
   ctx.translate(-camera.x,-camera.y);
   
-  // Сетка (мировая)
-  ctx.strokeStyle=`rgba(0,${80+state.dayPhase*40},0,${0.08+state.dayPhase*0.08})`;
-  ctx.lineWidth=1/camera.zoom;
-  const gridSize=60;
-  for(let x=0;x<W;x+=gridSize){
-    const [sx]=worldToScreen(x,0);
-    // Рисуем в мировых координатах
-  }
-  // Простая сетка в мировых координатах
   const worldLeft=camera.x-W/2/camera.zoom;
   const worldRight=camera.x+W/2/camera.zoom;
   const worldTop=camera.y-H/2/camera.zoom;
@@ -946,10 +978,8 @@ function draw(){
     ctx.beginPath();ctx.moveTo(worldLeft,y);ctx.lineTo(worldRight,y);ctx.stroke();
   }
   
-  // Контур России — яркий и чёткий
   drawRussia();
   
-  // Города
   for(const c of state.cities){
     const aliveObjs=c.objects.filter(o=>o.alive);
     const total=c.objects.length;
@@ -960,13 +990,11 @@ function draw(){
     else if(ratio>0)col='#f60';
     else col='#600';
     
-    // Свечение города
     ctx.fillStyle=col;
     ctx.shadowBlur=15;ctx.shadowColor=col;
     ctx.beginPath();ctx.arc(c.wx,c.wy,8,0,Math.PI*2);ctx.fill();
     ctx.shadowBlur=0;
     
-    // Иконки объектов
     c.objects.forEach((o,i)=>{
       const ang=(i/c.objects.length)*Math.PI*2-Math.PI/2;
       const ox=c.wx+Math.cos(ang)*22;
@@ -977,7 +1005,6 @@ function draw(){
       ctx.fillText(o.icon,ox,oy);
     });
     
-    // Название — крупное и читаемое
     ctx.fillStyle='#cfc';
     ctx.font='bold '+(13/camera.zoom)+'px Courier New';
     ctx.textAlign='center';
@@ -989,9 +1016,7 @@ function draw(){
     ctx.fillText(aliveObjs.length+'/'+total+' об.',c.wx,c.wy+32);
   }
   
-  // Радарные круги (в мировых координатах)
   const radarMax=Math.max(W,H)*0.5*(settings.radarRange/100)/camera.zoom;
-  const [rcx,rcy]=worldToScreen(0,0); // центр экрана в мировых = camera.x, camera.y
   const radarCX=camera.x,radarCY=camera.y;
   ctx.strokeStyle='rgba(0,255,0,0.2)';
   ctx.lineWidth=1/camera.zoom;
@@ -999,7 +1024,6 @@ function draw(){
     ctx.beginPath();ctx.arc(radarCX,radarCY,r,0,Math.PI*2);ctx.stroke();
   }
   
-  // Развёртка радара
   const sweepGrad=ctx.createRadialGradient(radarCX,radarCY,0,radarCX,radarCY,radarMax);
   sweepGrad.addColorStop(0,'rgba(0,255,0,0)');
   sweepGrad.addColorStop(1,'rgba(0,255,0,0.3)');
@@ -1017,7 +1041,6 @@ function draw(){
   ctx.lineTo(radarCX+Math.cos(state.radarAngle)*radarMax,radarCY+Math.sin(state.radarAngle)*radarMax);
   ctx.stroke();
   
-  // Системы ПВО
   for(const l of state.launchers){
     const col=l.type==='s400'?'#3af':l.type==='pantsir'?'#fa3':'#af3';
     const rangePx=l.range*Math.max(W,H)/camera.zoom;
@@ -1028,7 +1051,6 @@ function draw(){
       ctx.beginPath();ctx.arc(l.wx,l.wy,rangePx,0,Math.PI*2);ctx.stroke();
       ctx.setLineDash([]);
     }
-    // Индикатор авто
     if(l.auto){
       ctx.strokeStyle='#3f3';
       ctx.lineWidth=2/camera.zoom;
@@ -1045,7 +1067,6 @@ function draw(){
     ctx.shadowBlur=3;ctx.shadowColor='#000';
     ctx.fillText(l.type.toUpperCase(),l.wx,l.wy+24);
     ctx.shadowBlur=0;
-    // Статус перезарядки
     const reloadTime=l.type==='s400'?settings.reloadS400:l.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     const cd=Math.max(0,reloadTime-(state.elapsed-l.lastFire));
     if(cd>0){
@@ -1059,13 +1080,11 @@ function draw(){
     }
   }
   
-  // Угрозы
   for(const t of state.threats){
     if(!t.detected)continue;
     const age=(performance.now()-t.detectedAt)/1000;
     const alpha=Math.min(1,age);
     
-    // Траектория к цели
     ctx.strokeStyle=t.type==='missile'?`rgba(255,80,80,${alpha*0.4})`:t.type==='plane'?`rgba(255,200,80,${alpha*0.4})`:`rgba(255,255,80,${alpha*0.4})`;
     ctx.lineWidth=1/camera.zoom;
     ctx.setLineDash([4/camera.zoom,4/camera.zoom]);
@@ -1075,7 +1094,6 @@ function draw(){
     ctx.stroke();
     ctx.setLineDash([]);
     
-    // След
     ctx.strokeStyle=t.type==='missile'?`rgba(255,80,80,${alpha*0.7})`:t.type==='plane'?`rgba(255,200,80,${alpha*0.7})`:`rgba(255,255,80,${alpha*0.7})`;
     ctx.lineWidth=1.5/camera.zoom;
     ctx.beginPath();
@@ -1116,7 +1134,6 @@ function draw(){
     }
   }
   
-  // Снаряды
   for(const p of state.projectiles){
     const col=p.type==='s400'?'#3af':p.type==='pantsir'?'#fa3':'#af3';
     ctx.strokeStyle=col;
@@ -1130,7 +1147,6 @@ function draw(){
     ctx.shadowBlur=0;
   }
   
-  // Взрывы
   for(const e of state.explosions){
     const r=e.max*(1-e.life);
     ctx.strokeStyle=e.color;
@@ -1145,7 +1161,6 @@ function draw(){
   
   ctx.restore();
   
-  // Прицел (в экранных координатах)
   if(state.running){
     ctx.strokeStyle='rgba(0,255,0,0.5)';
     ctx.lineWidth=1;
@@ -1160,14 +1175,12 @@ function draw(){
 
 function drawRussia(){
   if(mapScreenPts.length<2)return;
-  // Яркое заполнение территории
   ctx.fillStyle='rgba(0,80,0,'+(0.25+state.dayPhase*0.15)+')';
   ctx.beginPath();
   mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
   ctx.closePath();
   ctx.fill();
   
-  // Контур — толстый и яркий
   ctx.strokeStyle='rgba(0,255,80,0.7)';
   ctx.lineWidth=2;
   ctx.beginPath();
@@ -1175,7 +1188,6 @@ function drawRussia(){
   ctx.closePath();
   ctx.stroke();
   
-  // Внутренний контур для объёма
   ctx.strokeStyle='rgba(0,200,60,0.3)';
   ctx.lineWidth=1;
   ctx.beginPath();
@@ -1183,7 +1195,6 @@ function drawRussia(){
   ctx.closePath();
   ctx.stroke();
   
-  // Подписи морей
   ctx.fillStyle='rgba(150,200,150,0.6)';
   ctx.font='italic 11px Courier New';
   ctx.textAlign='center';
@@ -1224,7 +1235,6 @@ canvas.addEventListener('mousemove',e=>{
     return;
   }
   
-  // Hover на угрозах
   const [wx,wy]=screenToWorld(state.mouseX,state.mouseY);
   let closest=null,minD=25/camera.zoom;
   for(const t of state.threats){
@@ -1272,7 +1282,6 @@ canvas.addEventListener('touchmove',e=>{
     camera.x=camStartX-dx/camera.zoom;
     camera.y=camStartY-dy/camera.zoom;
   }else if(e.touches.length===2){
-    // Pinch zoom
     const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
     if(pinchStartDist>0){
       camera.targetZoom=Math.max(0.3,Math.min(5,camera.targetZoom*(d/pinchStartDist)));
@@ -1295,7 +1304,6 @@ canvas.addEventListener('touchend',e=>{
   pinchStartDist=0;
 });
 
-// Зум кнопки
 document.getElementById('zoomIn').onclick=()=>{camera.targetZoom=Math.min(5,camera.targetZoom*1.3);};
 document.getElementById('zoomOut').onclick=()=>{camera.targetZoom=Math.max(0.3,camera.targetZoom/1.3);};
 document.getElementById('zoomReset').onclick=()=>{
@@ -1304,7 +1312,6 @@ document.getElementById('zoomReset').onclick=()=>{
   camera.x=cx;camera.y=cy;
 };
 
-// ============ МЕНЮ РАЗМЕЩЕНИЯ ============
 let pendingPlacePos=null;
 function showPlaceMenu(wx,wy){
   pendingPlacePos={wx,wy};
@@ -1338,47 +1345,48 @@ document.querySelectorAll('#placeMenu .item').forEach(item=>{
   });
 });
 
-document.addEventListener('click',e=>{
-  const menu=document.getElementById('placeMenu');
-  if(menu.classList.contains('show')&&!menu.contains(e.target)&&e.target!==canvas){
-    hidePlaceMenu();
-  }
-});
-
-// ============ СПИСОК СИСТЕМ ПВО ============
+// ============ СПИСОК СИСТЕМ ПВО (ОПТИМИЗИРОВАННЫЙ) ============
+let lastLauncherHTML='';
 function renderLauncherList(){
   const container=document.getElementById('launcherItems');
   if(!state.launchers.length){
-    container.innerHTML='<div style="color:#6a6;font-size:10px;text-align:center;padding:10px">Нет размещённых систем</div>';
+    const html='<div style="color:#6a6;font-size:10px;text-align:center;padding:10px">Нет размещённых систем</div>';
+    if(lastLauncherHTML!==html){container.innerHTML=html;lastLauncherHTML=html;}
     return;
   }
-  container.innerHTML=state.launchers.map(l=>{
+  let html='';
+  state.launchers.forEach(l=>{
     const reloadTime=l.type==='s400'?settings.reloadS400:l.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     const cd=Math.max(0,reloadTime-(state.elapsed-l.lastFire));
     let statusClass='ready',statusText='ГОТОВ';
     if(l.ammo<=0){statusClass='empty';statusText='НЕТ СНАР.';}
     else if(cd>0){statusClass='cooldown';statusText='КД: '+cd.toFixed(1)+'с';}
     const labels={s400:'С-400',pantsir:'ПАНЦ.',tunguska:'ТУНГ.'};
-    return '<div class="launcher-item">'+
+    html+='<div class="launcher-item">'+
       '<div class="info"><div class="name">'+labels[l.type]+' #'+l.id+'</div>'+
-      '<div class="status '+statusClass+'">'+statusText+' | Снаряды: '+l.ammo+'</div></div>'+
-      '<div class="auto-toggle '+(l.auto?'on':'')+'" data-aid="'+l.id+'" title="Автозащита"></div>'+
+      '<div class="status '+statusClass+'">'+statusText+' | Сн: '+l.ammo+'</div></div>'+
+      '<div class="auto-toggle '+(l.auto?'on':'')+'" data-aid="'+l.id+'" title="Автозащита: '+(l.auto?'ВКЛ':'ВЫКЛ')+'"></div>'+
     '</div>';
-  }).join('');
-  
-  container.querySelectorAll('.auto-toggle').forEach(t=>{
-    t.onclick=e=>{
-      e.stopPropagation();
-      const id=+t.dataset.aid;
-      const l=state.launchers.find(x=>x.id===id);
-      if(l){
-        l.auto=!l.auto;
-        addIntel((l.auto?'✓ АВТОЗАЩИТА ВКЛ':'✗ АВТОЗАЩИТА ВЫКЛ')+' '+l.type.toUpperCase()+' #'+l.id,l.auto?'ok':'warn');
-        addDoc('deploy','Автозащита '+(l.auto?'включена':'выключена'),l.type.toUpperCase()+' #'+l.id+' переведён в '+(l.auto?'автоматический':'ручной')+' режим.');
-        renderLauncherList();
-      }
-    };
   });
+  
+  if(lastLauncherHTML!==html){
+    container.innerHTML=html;
+    lastLauncherHTML=html;
+    // Навешиваем обработчики на новые toggle
+    container.querySelectorAll('.auto-toggle').forEach(t=>{
+      t.addEventListener('click',e=>{
+        e.stopPropagation();
+        const id=+t.dataset.aid;
+        const l=state.launchers.find(x=>x.id===id);
+        if(l){
+          l.auto=!l.auto;
+          addIntel((l.auto?'✓ АВТО ВКЛ':'✗ АВТО ВЫКЛ')+' '+l.type.toUpperCase()+' #'+l.id,l.auto?'ok':'warn');
+          addDoc('deploy','Автозащита '+(l.auto?'включена':'выключена'),l.type.toUpperCase()+' #'+l.id+' → '+(l.auto?'АВТО':'РУЧНОЙ')+' режим.');
+          launcherListDirty=true;
+        }
+      });
+    });
+  }
 }
 
 // ============ РЕЖИМЫ ============
@@ -1404,13 +1412,32 @@ document.getElementById('modePantsir').onclick=()=>setMode(state.mode==='pantsir
 document.getElementById('modeTunguska').onclick=()=>setMode(state.mode==='tunguska'?'radar':'tunguska');
 document.getElementById('modePlace').onclick=()=>setMode(state.mode==='place'?'radar':'place');
 
-// Массовая атака
 document.getElementById('btnSwarm').onclick=()=>{
   if(!state.running)return;
   const aliveCities=state.cities.filter(c=>c.objects.some(o=>o.alive));
   if(!aliveCities.length)return;
   const target=aliveCities[Math.floor(Math.random()*aliveCities.length)];
   spawnSwarm(target);
+};
+
+// ============ СКОРОСТЬ ВРЕМЕНИ ============
+document.querySelectorAll('[data-speed]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const spd=+btn.dataset.speed;
+    state.timeMultiplier=spd;
+    document.querySelectorAll('[data-speed]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    addIntel('Скорость времени: ×'+spd,'ok');
+  });
+});
+
+// ============ БЮДЖЕТ ============
+document.getElementById('addBudget').onclick=()=>{
+  const add=+document.getElementById('budgetAdd').value||500;
+  state.budget+=add;
+  document.getElementById('budget').textContent=state.budget;
+  addIntel('+'+add+'💰 добавлено к бюджету','ok');
 };
 
 // ============ НАСТРОЙКИ ============
@@ -1439,11 +1466,11 @@ document.getElementById('reloadS400').oninput=e=>settings.reloadS400=+e.target.v
 document.getElementById('reloadPantsir').oninput=e=>settings.reloadPantsir=+e.target.value;
 document.getElementById('reloadTunguska').oninput=e=>settings.reloadTunguska=+e.target.value;
 document.getElementById('startBudget').oninput=e=>settings.startBudget=+e.target.value;
+document.getElementById('budgetAdd').oninput=e=>settings.budgetAdd=+e.target.value;
 
-// КНОПКА СОХРАНИТЬ
 document.getElementById('saveSettings').onclick=()=>{
-  // Применяем все значения
   settings.startBudget=+document.getElementById('startBudget').value;
+  settings.budgetAdd=+document.getElementById('budgetAdd').value;
   settings.launcherLimit=+document.getElementById('launcherLimit').value;
   settings.costS400=+document.getElementById('costS400').value;
   settings.costPantsir=+document.getElementById('costPantsir').value;
@@ -1457,9 +1484,8 @@ document.getElementById('saveSettings').onclick=()=>{
   
   document.getElementById('budget').textContent=state.budget;
   addIntel('✓ Настройки сохранены и применены','ok');
-  addDoc('deploy','Настройки сохранены','Все изменения в настройках применены. Бюджет: '+settings.startBudget+'💰. Перезарядка: С-400 '+settings.reloadS400+'с, Панцирь '+settings.reloadPantsir+'с, Тунгуска '+settings.reloadTunguska+'с.');
+  addDoc('deploy','Настройки сохранены','Все изменения применены. Бюджет: '+state.budget+'💰. Пополнение: '+settings.budgetAdd+'💰. Перезарядка: С-400 '+settings.reloadS400+'с, Панцирь '+settings.reloadPantsir+'с, Тунгуска '+settings.reloadTunguska+'с.');
   
-  // Визуальный фидбек
   const btn=document.getElementById('saveSettings');
   const orig=btn.textContent;
   btn.textContent='✓ СОХРАНЕНО!';
@@ -1467,7 +1493,6 @@ document.getElementById('saveSettings').onclick=()=>{
   setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1500);
 };
 
-// ============ ДОКУМЕНТЫ ============
 document.getElementById('btnDocs').onclick=()=>{
   renderDocs();
   document.getElementById('docsModal').classList.add('show');
@@ -1495,7 +1520,6 @@ document.getElementById('btnPause').onclick=()=>{
   document.getElementById('btnPause').textContent=state.paused?'▶':'⏸';
 };
 
-// ============ СТАРТ ============
 document.getElementById('startBtn').onclick=()=>{
   initAudio();
   document.getElementById('startScreen').style.display='none';
@@ -1507,19 +1531,18 @@ document.getElementById('startBtn').onclick=()=>{
   initLaunchers();
   updateAmmoUI();
   updateObjsUI();
-  renderLauncherList();
-  // Центрируем камеру на карте
+  launcherListDirty=true;
   const [cx,cy]=geoToScreen(90,58);
   camera.x=cx;camera.y=cy;camera.zoom=1;camera.targetZoom=1;
   state.running=true;
   setMode('radar');
   addIntel('Система ПВО активирована. Ожидайте целей.','ok');
   addIntel('Разведка ведёт наблюдение за воздушным пространством.','info');
-  addIntel('Используйте колесо мыши для зума, перетаскивание для перемещения.','info');
-  addDoc('deploy','Активация системы','Система ПВО "МИР НАД ГОЛОВОЙ" переведена в боевой режим. Начальный бюджет: '+state.budget+'💰. Начальное развёртывание: 3 системы (С-400, Панцирь-С1, Тунгуска-М). Перезарядка: С-400 '+settings.reloadS400+'с, Панцирь '+settings.reloadPantsir+'с, Тунгуска '+settings.reloadTunguska+'с.');
+  addIntel('Колесо мыши — зум, перетаскивание — перемещение.','info');
+  addIntel('×1 = реалистичная скорость, ×5/×10/×20 = ускорение.','info');
+  addDoc('deploy','Активация системы','Система ПВО "МИР НАД ГОЛОВОЙ" в боевом режиме. Бюджет: '+state.budget+'💰. Развёрнуто: 3 системы. Скорость: ×1 (реалистичная).');
 };
 
-// ============ ЦИКЛ ============
 let lastT=performance.now();
 function loop(t){
   const dt=Math.min(0.1,(t-lastT)/1000);
@@ -1537,4 +1560,3 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-```
