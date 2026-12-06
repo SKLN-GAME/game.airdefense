@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,117 +7,179 @@
 <title>МИР НАД ГОЛОВОЙ — Стратегическая ПВО</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#7fff7f;font-family:'Courier New',monospace}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#7fff7f;font-family:'Courier New',monospace;font-size:12px}
   #app{position:relative;width:100%;height:100%;background:radial-gradient(ellipse at center,#0a1a0a 0%,#000 100%)}
   canvas#radar{position:absolute;top:0;left:0;width:100%;height:100%;display:block;cursor:crosshair}
+  .scanline{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,0,.03) 2px,rgba(0,255,0,.03) 4px);pointer-events:none;z-index:3}
+  
+  /* HUD */
   .hud{position:absolute;pointer-events:none;z-index:5}
-  .hud.top{top:0;left:0;right:0;padding:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
-  .panel{background:rgba(0,20,0,.88);border:1px solid #3a7a3a;border-radius:4px;padding:7px 10px;pointer-events:auto;box-shadow:0 0 12px rgba(0,255,0,.15) inset}
-  .panel h3{font-size:10px;letter-spacing:2px;color:#9fff9f;margin-bottom:3px;text-transform:uppercase}
-  .stat{font-size:12px;color:#cfc}
-  .stat b{color:#ff6;font-family:inherit}
-  .controls{position:absolute;bottom:0;left:0;right:0;padding:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:6;pointer-events:none}
-  .btn{pointer-events:auto;background:linear-gradient(180deg,#1a3a1a,#0a1a0a);border:1px solid #3a7a3a;color:#9fff9f;padding:8px 12px;font-family:inherit;font-size:11px;letter-spacing:1px;cursor:pointer;border-radius:3px;text-transform:uppercase;transition:all .15s;min-width:70px}
-  .btn:hover{background:linear-gradient(180deg,#2a5a2a,#1a3a1a);color:#fff;box-shadow:0 0 8px #3f3}
-  .btn:active{transform:scale(.96)}
-  .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
-  .btn.danger{border-color:#a33;color:#f88}
-  .btn.danger:hover{box-shadow:0 0 8px #f33}
-  .btn.place{border-color:#3af;color:#9cf}
-  .btn.place.active{background:linear-gradient(180deg,#0a3a6a,#0a1a3a);border-color:#3af;color:#9cf}
-  .btn.budget-btn{border-color:#fc6;color:#fc6;font-weight:bold}
-  .btn.budget-btn:hover{background:linear-gradient(180deg,#4a3a0a,#2a1a0a);box-shadow:0 0 8px #fc6}
-  .intel{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:260px;max-height:55vh;z-index:5;pointer-events:auto;overflow:hidden}
-  .intel .msg{font-size:10px;padding:5px 7px;border-left:2px solid #3a7a3a;margin-bottom:3px;background:rgba(0,20,0,.7);line-height:1.35;animation:slideIn .3s}
+  .hud.top{top:0;left:0;right:0;padding:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap}
+  .panel{background:rgba(0,20,0,.9);border:1px solid #3a7a3a;border-radius:4px;padding:6px 8px;pointer-events:auto;box-shadow:0 0 10px rgba(0,255,0,.15) inset;position:relative}
+  .panel h3{font-size:9px;letter-spacing:1.5px;color:#9fff9f;margin-bottom:2px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .panel h3 .close-btn{cursor:pointer;color:#f88;font-size:14px;line-height:1;padding:0 4px;border-radius:2px}
+  .panel h3 .close-btn:hover{background:#400}
+  .panel.collapsed .panel-body{display:none}
+  .stat{font-size:11px;color:#cfc;line-height:1.4}
+  .stat b{color:#ff6}
+  
+  /* Collapsible panels */
+  .float-panel{position:absolute;background:rgba(0,20,0,.92);border:1px solid #3a7a3a;border-radius:4px;z-index:20;pointer-events:auto;box-shadow:0 0 15px rgba(0,255,0,.2) inset;transition:all .2s;min-width:200px;max-height:70vh;overflow:hidden;display:flex;flex-direction:column}
+  .float-panel.collapsed{min-width:auto;max-height:none}
+  .float-panel.collapsed .fp-body{display:none}
+  .float-panel .fp-header{background:rgba(0,40,0,.8);padding:6px 8px;cursor:move;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3a7a3a;user-select:none}
+  .float-panel .fp-header h3{font-size:10px;letter-spacing:1.5px;color:#9fff9f;margin:0;text-transform:uppercase}
+  .float-panel .fp-header .fp-controls{display:flex;gap:4px}
+  .float-panel .fp-header .fp-btn{cursor:pointer;color:#9f9;font-size:14px;line-height:1;padding:0 4px;border-radius:2px;background:none;border:none;font-family:inherit}
+  .float-panel .fp-header .fp-btn:hover{background:#2a5a2a}
+  .float-panel .fp-header .fp-btn.close:hover{background:#400;color:#f88}
+  .float-panel .fp-body{padding:6px;overflow-y:auto;flex:1}
+  
+  .intel .msg{font-size:10px;padding:4px 6px;border-left:2px solid #3a7a3a;margin-bottom:2px;background:rgba(0,20,0,.6);line-height:1.3;animation:slideIn .3s}
   .intel .msg.warn{border-left-color:#fa0;color:#fc6}
   .intel .msg.crit{border-left-color:#f33;color:#f88}
   .intel .msg.ok{border-left-color:#3f3;color:#9f9}
-  @keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
-  .tooltip{position:absolute;background:rgba(0,15,0,.95);border:1px solid #3f3;border-radius:4px;padding:10px;z-index:20;pointer-events:auto;min-width:240px;box-shadow:0 0 20px rgba(0,255,0,.4);display:none;font-size:11px}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+  
+  .tooltip{position:absolute;background:rgba(0,15,0,.96);border:1px solid #3f3;border-radius:4px;padding:8px;z-index:25;pointer-events:auto;min-width:220px;box-shadow:0 0 15px rgba(0,255,0,.4);display:none;font-size:11px}
   .tooltip.show{display:block}
-  .tooltip h4{color:#9f9;font-size:12px;margin-bottom:6px;letter-spacing:1px;border-bottom:1px solid #3a7a3a;padding-bottom:4px}
-  .tooltip .row{display:flex;justify-content:space-between;margin:3px 0}
+  .tooltip h4{color:#9f9;font-size:11px;margin-bottom:4px;letter-spacing:1px;border-bottom:1px solid #3a7a3a;padding-bottom:3px}
+  .tooltip .row{display:flex;justify-content:space-between;margin:2px 0;font-size:10px}
   .tooltip .row span:first-child{color:#6a6}
   .tooltip .row span:last-child{color:#cfc;font-weight:bold}
-  .tooltip .actions{margin-top:8px;display:flex;gap:4px;flex-wrap:wrap}
-  .tooltip .actions .btn{padding:5px 8px;font-size:10px;min-width:auto}
-  .tooltip .traj{height:30px;background:rgba(0,30,0,.5);border:1px solid #1a3a1a;margin-top:6px;position:relative;overflow:hidden}
-  .modal{position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .tooltip .actions{margin-top:6px;display:flex;gap:3px;flex-wrap:wrap}
+  .tooltip .traj{height:28px;background:rgba(0,30,0,.5);border:1px solid #1a3a1a;margin-top:4px;position:relative;overflow:hidden}
+  
+  /* Controls */
+  .controls{position:absolute;bottom:0;left:0;right:0;padding:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;z-index:6;pointer-events:none}
+  .btn{pointer-events:auto;background:linear-gradient(180deg,#1a3a1a,#0a1a0a);border:1px solid #3a7a3a;color:#9fff9f;padding:7px 10px;font-family:inherit;font-size:10px;letter-spacing:1px;cursor:pointer;border-radius:3px;text-transform:uppercase;transition:all .15s;min-width:60px}
+  .btn:hover{background:linear-gradient(180deg,#2a5a2a,#1a3a1a);color:#fff;box-shadow:0 0 6px #3f3}
+  .btn:active{transform:scale(.96)}
+  .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
+  .btn.danger{border-color:#a33;color:#f88}
+  .btn.place{border-color:#3af;color:#9cf}
+  .btn.place.active{background:linear-gradient(180deg,#0a3a6a,#0a1a3a);border-color:#3af;color:#9cf}
+  .btn.budget-btn{border-color:#fc6;color:#fc6;font-weight:bold;padding:3px 8px;font-size:9px;min-width:auto}
+  .btn.icon-btn{min-width:36px;padding:7px 8px;font-size:14px}
+  
+  .speed-control{display:flex;gap:3px;align-items:center;margin-top:4px}
+  .speed-control .btn{min-width:36px;padding:4px 8px;font-size:10px}
+  .speed-control .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
+  
+  /* Region selector */
+  .region-bar{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:7;display:flex;gap:4px;padding:6px;pointer-events:none}
+  .region-bar .btn{pointer-events:auto;font-size:9px;padding:5px 10px}
+  
+  /* Modals */
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.9);z-index:100;display:none;align-items:center;justify-content:center;padding:15px}
   .modal.show{display:flex}
-  .modal-box{background:#0a1a0a;border:2px solid #3a7a3a;border-radius:6px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 0 30px rgba(0,255,0,.3)}
-  .modal-box h2{color:#9fff9f;font-size:16px;letter-spacing:3px;margin-bottom:14px;text-align:center;border-bottom:1px solid #3a7a3a;padding-bottom:8px}
-  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #1a3a1a;flex-wrap:wrap;gap:8px}
-  .setting-row label{font-size:11px;color:#cfc;flex:1;min-width:150px}
-  .toggle{position:relative;width:42px;height:20px;background:#1a1a1a;border:1px solid #3a7a3a;border-radius:10px;cursor:pointer;transition:.2s;flex-shrink:0}
+  .modal-box{background:#0a1a0a;border:2px solid #3a7a3a;border-radius:6px;max-width:700px;width:100%;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 30px rgba(0,255,0,.3)}
+  .modal-box h2{color:#9fff9f;font-size:14px;letter-spacing:2px;padding:12px 16px;text-align:center;border-bottom:1px solid #3a7a3a;display:flex;justify-content:space-between;align-items:center}
+  .modal-box h2 .close-modal{cursor:pointer;color:#f88;font-size:20px;background:none;border:none;font-family:inherit}
+  .modal-body{overflow-y:auto;padding:12px 16px;flex:1}
+  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed #1a3a1a;flex-wrap:wrap;gap:6px}
+  .setting-row label{font-size:11px;color:#cfc;flex:1;min-width:140px}
+  .toggle{position:relative;width:40px;height:18px;background:#1a1a1a;border:1px solid #3a7a3a;border-radius:9px;cursor:pointer;transition:.2s;flex-shrink:0}
   .toggle.on{background:#1a3a1a;border-color:#3f3}
-  .toggle::after{content:'';position:absolute;top:1px;left:1px;width:16px;height:16px;background:#666;border-radius:50%;transition:.2s}
-  .toggle.on::after{left:23px;background:#3f3;box-shadow:0 0 6px #3f3}
+  .toggle::after{content:'';position:absolute;top:1px;left:1px;width:14px;height:14px;background:#666;border-radius:50%;transition:.2s}
+  .toggle.on::after{left:23px;background:#3f3;box-shadow:0 0 5px #3f3}
   .slider{flex:1;min-width:100px;accent-color:#3f3}
-  .num-input{background:#0a1a0a;color:#cfc;border:1px solid #3a7a3a;padding:4px 8px;font-family:inherit;font-size:11px;width:90px}
-  .docs-list{max-height:60vh;overflow-y:auto}
-  .doc-entry{padding:8px 10px;border-left:3px solid #3a7a3a;margin-bottom:6px;background:rgba(0,20,0,.5);font-size:11px;line-height:1.5}
+  .num-input{background:#0a1a0a;color:#cfc;border:1px solid #3a7a3a;padding:3px 6px;font-family:inherit;font-size:11px;width:80px}
+  .select{background:#0a1a0a;color:#cfc;border:1px solid #3a7a3a;padding:3px 6px;font-family:inherit;font-size:11px}
+  .save-btn{background:linear-gradient(180deg,#2a5a2a,#0a2a0a);border:2px solid #3f3;color:#cfc;padding:10px 20px;font-size:12px;letter-spacing:2px;cursor:pointer;font-family:inherit;border-radius:3px;margin-top:10px;display:block;width:100%;transition:.2s}
+  .save-btn:hover{background:#3a7a3a;box-shadow:0 0 12px #3f3}
+  
+  /* Tabs */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid #3a7a3a;margin-bottom:10px}
+  .tab{padding:6px 12px;cursor:pointer;font-size:11px;color:#6a6;border:1px solid transparent;border-bottom:none;border-radius:3px 3px 0 0;transition:.15s}
+  .tab:hover{color:#9f9}
+  .tab.active{color:#cfc;background:rgba(0,40,0,.5);border-color:#3a7a3a}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+  
+  .doc-entry{padding:6px 8px;border-left:3px solid #3a7a3a;margin-bottom:5px;background:rgba(0,20,0,.5);font-size:10px;line-height:1.4}
   .doc-entry.strike{border-left-color:#f33}
   .doc-entry.intercept{border-left-color:#3f3}
   .doc-entry.intel{border-left-color:#fa0}
   .doc-entry.deploy{border-left-color:#3af}
-  .doc-entry .time{color:#6a6;font-size:10px}
-  .doc-entry .title{color:#cfc;font-weight:bold;margin:2px 0}
+  .doc-entry .time{color:#6a6;font-size:9px}
+  .doc-entry .title{color:#cfc;font-weight:bold;margin:1px 0}
   .doc-entry .desc{color:#9a9}
-  .start-screen{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0a2a0a,#000);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
-  .start-screen h1{font-size:clamp(26px,5.5vw,52px);color:#9fff9f;letter-spacing:5px;text-shadow:0 0 20px #3f3;margin-bottom:10px}
-  .start-screen .sub{font-size:clamp(11px,2.3vw,15px);color:#6a6;margin-bottom:25px;letter-spacing:2px}
-  .start-screen .logo{width:110px;height:110px;margin-bottom:15px;animation:spin 20s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .start-btn{background:linear-gradient(180deg,#2a5a2a,#0a2a0a);border:2px solid #3f3;color:#cfc;padding:14px 36px;font-size:16px;letter-spacing:4px;cursor:pointer;font-family:inherit;border-radius:4px;transition:.2s}
-  .start-btn:hover{background:#3a7a3a;box-shadow:0 0 20px #3f3}
-  .game-over{position:absolute;inset:0;background:rgba(20,0,0,.92);z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
-  .game-over.show{display:flex}
-  .game-over h1{font-size:44px;color:#f33;letter-spacing:6px;text-shadow:0 0 20px #f00;margin-bottom:15px}
-  .scanline{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,0,.03) 2px,rgba(0,255,0,.03) 4px);pointer-events:none;z-index:3}
-  .place-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,30,60,.95);border:2px solid #3af;color:#9cf;padding:12px 20px;border-radius:4px;z-index:15;pointer-events:none;font-size:13px;letter-spacing:1px;display:none;animation:blink 1.5s infinite}
-  .place-hint.show{display:block}
-  @keyframes blink{50%{opacity:.5}}
-  .place-menu{position:absolute;background:rgba(0,20,40,.95);border:2px solid #3af;border-radius:6px;padding:12px;z-index:25;display:none;min-width:240px;box-shadow:0 0 20px rgba(60,170,255,.4)}
+  
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+  .stat-card{background:rgba(0,30,0,.5);border:1px solid #3a7a3a;border-radius:3px;padding:8px}
+  .stat-card .label{font-size:9px;color:#6a6;text-transform:uppercase;letter-spacing:1px}
+  .stat-card .value{font-size:18px;color:#cfc;font-weight:bold;margin-top:2px}
+  .stat-card .sub{font-size:9px;color:#9f9;margin-top:2px}
+  
+  /* Place menu */
+  .place-menu{position:absolute;background:rgba(0,20,40,.96);border:2px solid #3af;border-radius:6px;padding:10px;z-index:25;display:none;min-width:220px;box-shadow:0 0 15px rgba(60,170,255,.4)}
   .place-menu.show{display:block}
-  .place-menu h4{color:#9cf;font-size:12px;margin-bottom:8px;border-bottom:1px solid #3a7a3a;padding-bottom:4px}
-  .place-menu .item{padding:8px;margin:4px 0;background:rgba(0,40,80,.5);border:1px solid #3a7a3a;border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s}
+  .place-menu h4{color:#9cf;font-size:11px;margin-bottom:6px;border-bottom:1px solid #3a7a3a;padding-bottom:3px}
+  .place-menu .item{padding:6px;margin:3px 0;background:rgba(0,40,80,.5);border:1px solid #3a7a3a;border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s;font-size:11px}
   .place-menu .item:hover{background:rgba(0,80,160,.5);border-color:#3af}
-  .place-menu .item .name{color:#9cf;font-size:11px}
+  .place-menu .item .name{color:#9cf}
   .place-menu .item .cost{color:#fc6;font-size:10px}
-  .zoom-controls{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px}
-  .zoom-controls .btn{min-width:40px;padding:10px;font-size:16px;text-align:center}
-  .launcher-list{position:absolute;right:10px;bottom:60px;z-index:5;pointer-events:auto;max-height:40vh;overflow-y:auto;width:220px}
-  .launcher-item{background:rgba(0,20,0,.85);border:1px solid #3a7a3a;border-radius:3px;padding:6px 8px;margin-bottom:4px;font-size:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
-  .launcher-item .info{flex:1}
-  .launcher-item .name{color:#9f9;font-weight:bold}
-  .launcher-item .status{color:#6a6;font-size:9px}
+  
+  /* Zoom */
+  .zoom-controls{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:4px}
+  .zoom-controls .btn{min-width:36px;padding:8px;font-size:16px;text-align:center}
+  
+  /* Launcher list */
+  .launcher-list{width:200px}
+  .launcher-item{background:rgba(0,20,0,.8);border:1px solid #3a7a3a;border-radius:3px;padding:5px 6px;margin-bottom:3px;font-size:9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .launcher-item .info{flex:1;min-width:0}
+  .launcher-item .name{color:#9f9;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .launcher-item .status{color:#6a6;font-size:8px}
   .launcher-item .status.ready{color:#3f3}
   .launcher-item .status.cooldown{color:#fa0}
   .launcher-item .status.empty{color:#f33}
-  .launcher-item .auto-toggle{width:36px;height:18px;background:#1a1a1a;border:1px solid #3a7a3a;border-radius:9px;cursor:pointer;position:relative;flex-shrink:0;transition:.2s}
+  .launcher-item .auto-toggle{width:32px;height:16px;background:#1a1a1a;border:1px solid #3a7a3a;border-radius:8px;cursor:pointer;position:relative;flex-shrink:0;transition:.2s}
   .launcher-item .auto-toggle.on{background:#1a3a1a;border-color:#3f3}
-  .launcher-item .auto-toggle::after{content:'';position:absolute;top:1px;left:1px;width:14px;height:14px;background:#666;border-radius:50%;transition:.2s}
-  .launcher-item .auto-toggle.on::after{left:19px;background:#3f3;box-shadow:0 0 5px #3f3}
-  .save-btn{background:linear-gradient(180deg,#2a5a2a,#0a2a0a);border:2px solid #3f3;color:#cfc;padding:10px 24px;font-size:13px;letter-spacing:2px;cursor:pointer;font-family:inherit;border-radius:3px;margin-top:12px;display:block;width:100%;transition:.2s}
-  .save-btn:hover{background:#3a7a3a;box-shadow:0 0 15px #3f3}
-  .swarm-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(80,0,0,.95);border:2px solid #f33;border-radius:4px;padding:15px 25px;z-index:15;pointer-events:none;font-size:14px;color:#f88;letter-spacing:2px;display:none;animation:blink 1s infinite;text-align:center}
+  .launcher-item .auto-toggle::after{content:'';position:absolute;top:1px;left:1px;width:12px;height:12px;background:#666;border-radius:50%;transition:.2s}
+  .launcher-item .auto-toggle.on::after{left:17px;background:#3f3;box-shadow:0 0 4px #3f3}
+  
+  .swarm-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(80,0,0,.95);border:2px solid #f33;border-radius:4px;padding:12px 20px;z-index:15;pointer-events:none;font-size:13px;color:#f88;letter-spacing:2px;display:none;animation:blink 1s infinite;text-align:center}
   .swarm-alert.show{display:block}
-  .speed-control{display:flex;gap:4px;align-items:center}
-  .speed-control .btn{min-width:40px;padding:6px 10px;font-size:11px}
-  .speed-control .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
+  @keyframes blink{50%{opacity:.5}}
+  
+  .place-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,30,60,.95);border:2px solid #3af;color:#9cf;padding:10px 16px;border-radius:4px;z-index:15;pointer-events:none;font-size:12px;letter-spacing:1px;display:none;animation:blink 1.5s infinite}
+  .place-hint.show{display:block}
+  
+  .start-screen{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0a2a0a,#000);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+  .start-screen h1{font-size:clamp(24px,5vw,48px);color:#9fff9f;letter-spacing:4px;text-shadow:0 0 20px #3f3;margin-bottom:8px}
+  .start-screen .sub{font-size:clamp(10px,2vw,14px);color:#6a6;margin-bottom:20px;letter-spacing:2px}
+  .start-screen .logo{width:100px;height:100px;margin-bottom:12px;animation:spin 20s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .start-btn{background:linear-gradient(180deg,#2a5a2a,#0a2a0a);border:2px solid #3f3;color:#cfc;padding:12px 30px;font-size:14px;letter-spacing:3px;cursor:pointer;font-family:inherit;border-radius:4px;transition:.2s}
+  .start-btn:hover{background:#3a7a3a;box-shadow:0 0 15px #3f3}
+  .region-select{margin:15px 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:500px}
+  .region-select .btn{min-width:100px;font-size:10px}
+  .region-select .btn.active{background:linear-gradient(180deg,#4a2a0a,#2a1a0a);border-color:#fa0;color:#fc6}
+  
+  .game-over{position:absolute;inset:0;background:rgba(20,0,0,.92);z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+  .game-over.show{display:flex}
+  .game-over h1{font-size:40px;color:#f33;letter-spacing:5px;text-shadow:0 0 15px #f00;margin-bottom:12px}
+  
+  /* Mobile */
   @media(max-width:768px){
-    .intel{width:170px;max-height:35vh}
-    .intel .msg{font-size:9px;padding:3px 5px}
-    .btn{padding:6px 8px;font-size:9px;min-width:55px}
+    .float-panel{max-width:85vw}
+    .hud.top{padding:4px;gap:3px}
+    .panel{padding:4px 6px}
     .panel h3{font-size:8px}
     .stat{font-size:10px}
+    .btn{padding:6px 8px;font-size:9px;min-width:50px}
+    .controls{padding:4px;gap:3px}
+    .launcher-list{width:160px}
     .tooltip{min-width:180px;font-size:10px}
-    .launcher-list{width:160px;bottom:55px}
   }
   @media(max-width:480px){
-    .intel{width:130px;top:auto;bottom:70px;transform:none;max-height:25vh}
-    .hud.top{padding:5px}
-    .panel{padding:5px 7px}
+    .hud.top{flex-direction:column;align-items:stretch}
+    .panel{width:100%}
+    .controls{flex-wrap:wrap}
+    .btn{min-width:44px;padding:5px 6px;font-size:8px}
+    .region-bar{flex-wrap:wrap;justify-content:center}
+    .region-bar .btn{font-size:8px;padding:4px 6px}
   }
 </style>
 </head>
@@ -125,117 +188,144 @@
   <canvas id="radar"></canvas>
   <div class="scanline"></div>
   
+  <div class="region-bar" id="regionBar">
+    <button class="btn" data-region="severny">СЕВЕРНЫЙ</button>
+    <button class="btn" data-region="ural">УРАЛЬСКИЙ</button>
+    <button class="btn active" data-region="sibir">СИБИРСКИЙ</button>
+    <button class="btn" data-region="dalny">ДАЛЬНЕВОСТ.</button>
+  </div>
+  
   <div class="hud top">
-    <div class="panel">
-      <h3>⚔ СТАТУС ПВО</h3>
-      <div class="stat">Счёт: <b id="score">0</b></div>
-      <div class="stat">💰 Бюджет: <b id="budget">2000</b> <button class="btn budget-btn" id="addBudget" style="padding:2px 8px;font-size:10px;min-width:auto;margin-left:4px">+500</button></div>
-      <div class="stat">Объекты: <b id="objs">0/0</b></div>
-      <div class="stat">Волна: <b id="wave">1</b></div>
-    </div>
-    <div class="panel" style="text-align:center">
-      <h3>🕐 ХРОНОМЕТРАЖ</h3>
-      <div class="stat" id="timeDisp">ДЕНЬ 06:00</div>
-      <div class="stat" style="font-size:10px;color:#6a6" id="elapsed">00:00</div>
-      <div class="speed-control" style="margin-top:6px;justify-content:center">
-        <span style="font-size:9px;color:#6a6;margin-right:4px">СКОР:</span>
-        <button class="btn active" data-speed="1">×1</button>
-        <button class="btn" data-speed="5">×5</button>
-        <button class="btn" data-speed="10">×10</button>
-        <button class="btn" data-speed="20">×20</button>
+    <div class="panel" id="statusPanel">
+      <h3>⚔ СТАТУС <span class="close-btn" data-close="statusPanel">×</span></h3>
+      <div class="panel-body">
+        <div class="stat">Счёт: <b id="score">0</b></div>
+        <div class="stat">💰 <b id="budget">2000</b> <button class="btn budget-btn" id="addBudget">+500</button></div>
+        <div class="stat">Объекты: <b id="objs">0/0</b></div>
+        <div class="stat">Регион: <b id="regionName">СИБИРСКИЙ</b></div>
       </div>
     </div>
-    <div class="panel">
-      <h3>🎯 АРСЕНАЛ</h3>
-      <div class="stat">С-400: <b id="ammo1">20</b> (<span id="cnt1">1</span>)</div>
-      <div class="stat">Панцирь: <b id="ammo2">30</b> (<span id="cnt2">1</span>)</div>
-      <div class="stat">Тунгуска: <b id="ammo3">40</b> (<span id="cnt3">1</span>)</div>
+    <div class="panel" id="chronoPanel">
+      <h3>🕐 ХРОНОМЕТРАЖ <span class="close-btn" data-close="chronoPanel">×</span></h3>
+      <div class="panel-body">
+        <div class="stat" id="timeDisp">ДЕНЬ 06:00</div>
+        <div class="stat" style="font-size:9px;color:#6a6" id="elapsed">00:00</div>
+        <div class="speed-control">
+          <span style="font-size:8px;color:#6a6;margin-right:2px">СКОР:</span>
+          <button class="btn active" data-speed="1">×1</button>
+          <button class="btn" data-speed="5">×5</button>
+          <button class="btn" data-speed="10">×10</button>
+          <button class="btn" data-speed="20">×20</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="arsenalPanel">
+      <h3>🎯 АРСЕНАЛ <span class="close-btn" data-close="arsenalPanel">×</span></h3>
+      <div class="panel-body">
+        <div class="stat">С-400: <b id="ammo1">20</b> (<span id="cnt1">1</span>)</div>
+        <div class="stat">Панцирь: <b id="ammo2">30</b> (<span id="cnt2">1</span>)</div>
+        <div class="stat">Тунгуска: <b id="ammo3">40</b> (<span id="cnt3">1</span>)</div>
+        <div class="stat">Вертолёты: <b id="heliCount">0</b></div>
+      </div>
     </div>
   </div>
   
-  <div class="intel panel" id="intel">
-    <h3>📡 РАЗВЕДСЛУЖБА</h3>
-    <div id="intelMsgs"></div>
+  <div class="float-panel intel" id="intelPanel" style="left:8px;top:140px;width:240px;max-height:45vh">
+    <div class="fp-header"><h3>📡 РАЗВЕДСЛУЖБА</h3><div class="fp-controls"><button class="fp-btn" data-minimize="intelPanel">−</button><button class="fp-btn close" data-close="intelPanel">×</button></div></div>
+    <div class="fp-body" id="intelMsgs"></div>
+  </div>
+  
+  <div class="float-panel launcher-list" id="launcherPanel" style="right:8px;bottom:60px;width:200px;max-height:40vh">
+    <div class="fp-header"><h3>🔧 СИСТЕМЫ ПВО</h3><div class="fp-controls"><button class="fp-btn" data-minimize="launcherPanel">−</button><button class="fp-btn close" data-close="launcherPanel">×</button></div></div>
+    <div class="fp-body" id="launcherItems"></div>
+  </div>
+  
+  <div class="float-panel" id="heliPanel" style="right:8px;bottom:280px;width:200px;max-height:30vh;display:none">
+    <div class="fp-header"><h3>🚁 ОГНЕВАЯ ГРУППА</h3><div class="fp-controls"><button class="fp-btn" data-minimize="heliPanel">−</button><button class="fp-btn close" data-close="heliPanel">×</button></div></div>
+    <div class="fp-body" id="heliItems"></div>
   </div>
   
   <div class="tooltip" id="tooltip"></div>
-  <div class="place-hint" id="placeHint">⊕ КЛИКНИТЕ ПО КАРТЕ ДЛЯ РАЗМЕЩЕНИЯ</div>
-  <div class="swarm-alert" id="swarmAlert">⚠ МАССОВАЯ АТАКА БПЛА ⚠</div>
+  <div class="place-hint" id="placeHint">⊕ КЛИК ПО КАРТЕ</div>
+  <div class="swarm-alert" id="swarmAlert">⚠ МАССОВАЯ АТАКА ⚠</div>
   
   <div class="place-menu" id="placeMenu">
-    <h4>🏗 ВЫБОР СИСТЕМЫ ПВО</h4>
-    <div class="item" data-place="s400"><span class="name">🚀 С-400 «Триумф»</span><span class="cost" id="pmCostS400">500💰</span></div>
-    <div class="item" data-place="pantsir"><span class="name">🛡 Панцирь-С1</span><span class="cost" id="pmCostPantsir">300💰</span></div>
-    <div class="item" data-place="tunguska"><span class="name">⚡ Тунгуска-М</span><span class="cost" id="pmCostTunguska">150💰</span></div>
-    <div style="text-align:center;margin-top:8px;font-size:10px;color:#6a6">Лимит: <span id="pmLimit">8</span> систем</div>
+    <h4>🏗 РАЗВЁРТЫВАНИЕ</h4>
+    <div class="item" data-place="s400"><span class="name">🚀 С-400</span><span class="cost" id="pmCostS400">500💰</span></div>
+    <div class="item" data-place="pantsir"><span class="name">🛡 Панцирь</span><span class="cost" id="pmCostPantsir">300💰</span></div>
+    <div class="item" data-place="tunguska"><span class="name">⚡ Тунгуска</span><span class="cost" id="pmCostTunguska">150💰</span></div>
+    <div class="item" data-place="heli" id="heliPlaceItem"><span class="name">🚁 Вертолёт</span><span class="cost" id="pmCostHeli">400💰</span></div>
+    <div style="text-align:center;margin-top:6px;font-size:9px;color:#6a6">Лимит: <span id="pmLimit">8</span></div>
   </div>
   
   <div class="zoom-controls">
-    <button class="btn" id="zoomIn" title="Приблизить">+</button>
-    <button class="btn" id="zoomOut" title="Отдалить">−</button>
-    <button class="btn" id="zoomReset" title="Сброс" style="font-size:10px">⟲</button>
-  </div>
-  
-  <div class="launcher-list panel" id="launcherList">
-    <h3>🔧 СИСТЕМЫ ПВО</h3>
-    <div id="launcherItems"></div>
+    <button class="btn icon-btn" id="zoomIn">+</button>
+    <button class="btn icon-btn" id="zoomOut">−</button>
+    <button class="btn icon-btn" id="zoomReset" style="font-size:11px">⟲</button>
   </div>
   
   <div class="controls">
-    <button class="btn" id="modeRadar">📡 РАДАР</button>
-    <button class="btn" id="modeS400">🚀 С-400</button>
-    <button class="btn" id="modePantsir">🛡 ПАНЦИРЬ</button>
-    <button class="btn" id="modeTunguska">⚡ ТУНГУСКА</button>
-    <button class="btn place" id="modePlace">⊕ РАЗМЕСТИТЬ</button>
-    <button class="btn" id="btnSwarm">☠ МАСС. АТАКА</button>
-    <button class="btn" id="btnDocs">📋 ЖУРНАЛ</button>
+    <button class="btn" id="modeRadar">📡</button>
+    <button class="btn" id="modeS400">С-400</button>
+    <button class="btn" id="modePantsir">ПАНЦ</button>
+    <button class="btn" id="modeTunguska">ТУНГ</button>
+    <button class="btn" id="modeHeli">ВЕРТ</button>
+    <button class="btn place" id="modePlace">⊕</button>
+    <button class="btn" id="btnSwarm">☠</button>
+    <button class="btn" id="btnDocs">📋</button>
     <button class="btn danger" id="btnSettings">⚙</button>
     <button class="btn" id="btnPause">⏸</button>
   </div>
   
   <div class="modal" id="settingsModal">
     <div class="modal-box">
-      <h2>⚙ НАСТРОЙКИ МИССИИ</h2>
-      <div class="setting-row"><label>💰 Начальный капитал</label><input type="number" class="num-input" id="startBudget" value="2000" min="500" step="100"></div>
-      <div class="setting-row"><label>💰 Пополнение бюджета (кнопка +)</label><input type="number" class="num-input" id="budgetAdd" value="500" min="100" step="100"></div>
-      <div class="setting-row"><label>🚀 Баллистические ракеты</label><div class="toggle on" data-key="missiles"></div></div>
-      <div class="setting-row"><label>✈ Самолёты противника</label><div class="toggle on" data-key="planes"></div></div>
-      <div class="setting-row"><label>🛸 БПЛА (дроны)</label><div class="toggle on" data-key="uavs"></div></div>
-      <div class="setting-row"><label>🌙 Цикл дня/ночи</label><div class="toggle on" data-key="dayNight"></div></div>
-      <div class="setting-row"><label>📡 Дальность радара (%)</label><input type="range" class="slider" id="radarRange" min="30" max="100" value="80"></div>
-      <div class="setting-row"><label>⚡ Скорость угроз (%)</label><input type="range" class="slider" id="speedRange" min="30" max="150" value="70"></div>
-      <div class="setting-row"><label>📊 Интенсивность атак (%)</label><input type="range" class="slider" id="intensityRange" min="30" max="200" value="80"></div>
-      <div class="setting-row"><label>🔊 Звуковой режим</label><div class="toggle on" data-key="sound"></div></div>
-      <div class="setting-row"><label>🔔 Голос разведки</label><div class="toggle on" data-key="voice"></div></div>
-      <div class="setting-row"><label>🏗 Лимит систем ПВО</label><input type="number" class="num-input" id="launcherLimit" value="8" min="1" max="99"></div>
-      <div class="setting-row"><label>♾ Безлимитные системы</label><div class="toggle" data-key="unlimited"></div></div>
-      <div class="setting-row"><label>💰 Стоимость С-400</label><input type="number" class="num-input" id="costS400" value="500" min="100"></div>
-      <div class="setting-row"><label>💰 Стоимость Панцирь</label><input type="number" class="num-input" id="costPantsir" value="300" min="100"></div>
-      <div class="setting-row"><label>💰 Стоимость Тунгуска</label><input type="number" class="num-input" id="costTunguska" value="150" min="50"></div>
-      <div class="setting-row"><label>⏱ Перезарядка С-400 (сек)</label><input type="number" class="num-input" id="reloadS400" value="8" min="2" max="30"></div>
-      <div class="setting-row"><label>⏱ Перезарядка Панцирь (сек)</label><input type="number" class="num-input" id="reloadPantsir" value="4" min="1" max="20"></div>
-      <div class="setting-row"><label>⏱ Перезарядка Тунгуска (сек)</label><input type="number" class="num-input" id="reloadTunguska" value="2.5" min="0.5" max="15" step="0.5"></div>
-      <button class="save-btn" id="saveSettings">💾 СОХРАНИТЬ И ПРИМЕНИТЬ</button>
-      <div style="text-align:center;margin-top:10px">
-        <button class="btn" id="closeSettings">ЗАКРЫТЬ</button>
+      <h2>⚙ НАСТРОЙКИ <button class="close-modal" data-close-modal="settingsModal">×</button></h2>
+      <div class="modal-body">
+        <div class="setting-row"><label>💰 Начальный капитал</label><input type="number" class="num-input" id="startBudget" value="2000" min="500" step="100"></div>
+        <div class="setting-row"><label>💰 Пополнение (+)</label><input type="number" class="num-input" id="budgetAdd" value="500" min="100" step="100"></div>
+        <div class="setting-row"><label>🚀 Баллистические ракеты</label><div class="toggle on" data-key="missiles"></div></div>
+        <div class="setting-row"><label>✈ Самолёты</label><div class="toggle on" data-key="planes"></div></div>
+        <div class="setting-row"><label>🛸 БПЛА</label><div class="toggle on" data-key="uavs"></div></div>
+        <div class="setting-row"><label>🌙 Цикл дня/ночи</label><div class="toggle on" data-key="dayNight"></div></div>
+        <div class="setting-row"><label>📡 Дальность радара (%)</label><input type="range" class="slider" id="radarRange" min="30" max="100" value="80"></div>
+        <div class="setting-row"><label>⚡ Скорость угроз (%)</label><input type="range" class="slider" id="speedRange" min="30" max="150" value="70"></div>
+        <div class="setting-row"><label>📊 Интенсивность (%)</label><input type="range" class="slider" id="intensityRange" min="30" max="200" value="80"></div>
+        <div class="setting-row"><label>🔊 Звук</label><div class="toggle on" data-key="sound"></div></div>
+        <div class="setting-row"><label>🔔 Голос</label><div class="toggle on" data-key="voice"></div></div>
+        <div class="setting-row"><label>🏗 Лимит систем</label><input type="number" class="num-input" id="launcherLimit" value="10" min="1" max="30"></div>
+        <div class="setting-row"><label>♾ Безлимит</label><div class="toggle" data-key="unlimited"></div></div>
+        <div class="setting-row"><label>💰 С-400</label><input type="number" class="num-input" id="costS400" value="500" min="100"></div>
+        <div class="setting-row"><label>💰 Панцирь</label><input type="number" class="num-input" id="costPantsir" value="300" min="100"></div>
+        <div class="setting-row"><label>💰 Тунгуска</label><input type="number" class="num-input" id="costTunguska" value="150" min="50"></div>
+        <div class="setting-row"><label>💰 Вертолёт</label><input type="number" class="num-input" id="costHeli" value="400" min="100"></div>
+        <div class="setting-row"><label>⏱ Перезарядка С-400 (с)</label><input type="number" class="num-input" id="reloadS400" value="8" min="2" max="30"></div>
+        <div class="setting-row"><label>⏱ Перезарядка Панцирь (с)</label><input type="number" class="num-input" id="reloadPantsir" value="4" min="1" max="20"></div>
+        <div class="setting-row"><label>⏱ Перезарядка Тунгуска (с)</label><input type="number" class="num-input" id="reloadTunguska" value="2.5" min="0.5" max="15" step="0.5"></div>
+        <div class="setting-row"><label>📏 Масштаб карты (1:X)</label><input type="number" class="num-input" id="mapScale" value="100000" min="10000" max="1000000" step="10000"></div>
+        <button class="save-btn" id="saveSettings">💾 СОХРАНИТЬ И ПРИМЕНИТЬ</button>
       </div>
     </div>
   </div>
   
   <div class="modal" id="docsModal">
     <div class="modal-box">
-      <h2>📋 ДОКУМЕНТЫ И ЖУРНАЛ СОБЫТИЙ</h2>
-      <div class="docs-list" id="docsList"></div>
-      <div style="text-align:center;margin-top:15px">
-        <button class="btn" id="closeDocs">ЗАКРЫТЬ</button>
+      <h2>📋 ЖУРНАЛ <button class="close-modal" data-close-modal="docsModal">×</button></h2>
+      <div class="modal-body">
+        <div class="tabs">
+          <div class="tab active" data-tab="events">📡 СОБЫТИЯ</div>
+          <div class="tab" data-tab="damage">💥 ПОВРЕЖДЕНИЯ</div>
+          <div class="tab" data-tab="stats">📊 СТАТИСТИКА</div>
+        </div>
+        <div class="tab-content active" id="tab-events"><div id="docsEvents"></div></div>
+        <div class="tab-content" id="tab-damage"><div id="docsDamage"></div></div>
+        <div class="tab-content" id="tab-stats"><div id="docsStats"></div></div>
       </div>
     </div>
   </div>
   
   <div class="game-over" id="gameOver">
     <h1>ПОРАЖЕНИЕ</h1>
-    <div class="stat" style="font-size:18px;margin-bottom:15px">Итоговый счёт: <b id="finalScore">0</b></div>
-    <div class="stat" style="font-size:13px;margin-bottom:20px;color:#faa">Все ключевые объекты уничтожены</div>
+    <div class="stat" style="font-size:16px;margin-bottom:12px">Счёт: <b id="finalScore">0</b></div>
     <button class="start-btn" onclick="location.reload()">НОВАЯ МИССИЯ</button>
   </div>
   
@@ -248,10 +338,17 @@
       <circle cx="50" cy="50" r="3" fill="#3f3"/>
     </svg>
     <h1>МИР НАД ГОЛОВОЙ</h1>
-    <div class="sub">СТРАТЕГИЧЕСКАЯ ОБОРОНА ВОЗДУШНОГО ПРОСТРАНСТВА РОССИИ</div>
+    <div class="sub">СТРАТЕГИЧЕСКАЯ ОБОРОНА РЕГИОНА</div>
+    <div style="font-size:11px;color:#9f9;margin-bottom:10px">Выберите регион командования:</div>
+    <div class="region-select" id="startRegions">
+      <button class="btn" data-region="severny">🌨 СЕВЕРНЫЙ<br><span style="font-size:8px;color:#6a6">3 города</span></button>
+      <button class="btn" data-region="ural">⛰ УРАЛЬСКИЙ<br><span style="font-size:8px;color:#6a6">3 города</span></button>
+      <button class="btn active" data-region="sibir">🌲 СИБИРСКИЙ<br><span style="font-size:8px;color:#6a6">4 города</span></button>
+      <button class="btn" data-region="dalny">🌊 ДАЛЬНЕВОСТОЧНЫЙ<br><span style="font-size:8px;color:#6a6">3 города</span></button>
+    </div>
     <button class="start-btn" id="startBtn">НАЧАТЬ МИССИЮ</button>
-    <div style="margin-top:25px;font-size:10px;color:#6a6;max-width:500px;line-height:1.6">
-      Вы — оператор стратегической системы ПВО. Защищайте города России от ракет, авиации и БПЛА. Используйте радар для обнаружения, размещайте системы ПВО на карте, включайте автоматический режим защиты и анализируйте разведданные.
+    <div style="margin-top:15px;font-size:9px;color:#6a6;max-width:450px;line-height:1.5">
+      Вы — командир ПВО региона. Защищайте города от ракет, авиации и БПЛА. Размещайте системы, поднимайте вертолёты огневой группы, включайте автозащиту. Масштаб 1:100000 — скорости отображаются реалистично.
     </div>
   </div>
 </div>
@@ -264,81 +361,52 @@ let W,H;
 function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
 window.addEventListener('resize',resize);
 
-// ============ КАРТА РОССИИ ============
-const RUSSIA_OUTLINE=[
-  [20.5,54.7],[22.5,55.0],[24.0,55.8],[26.5,56.0],
-  [28.0,57.5],[29.5,59.0],[30.3,59.9],[30.0,60.5],
-  [31.0,61.5],[33.0,62.5],[33.5,64.5],[33.0,66.0],[32.0,68.0],[33.5,69.5],[36.0,69.8],[40.0,69.5],[41.5,68.5],
-  [39.0,66.5],[38.5,64.5],[40.5,64.0],[44.0,65.5],[46.0,67.0],
-  [50.0,68.5],[54.0,70.0],[58.0,69.5],[60.0,68.0],
-  [62.0,66.5],[66.0,67.5],[69.0,68.5],[71.0,70.5],[72.0,72.5],[70.5,73.5],[68.0,73.0],
-  [72.5,71.0],[74.0,70.0],[76.0,71.5],[78.0,72.5],[80.0,72.0],
-  [82.0,71.5],[84.0,72.5],[86.0,73.5],[88.0,74.5],[90.0,75.5],[93.0,76.5],[97.0,77.5],[100.0,77.0],[103.0,76.5],
-  [105.0,75.0],[108.0,74.0],[110.0,73.5],[112.0,74.5],[114.0,76.0],[113.0,77.5],[110.0,77.0],
-  [118.0,75.5],[122.0,74.0],[126.0,73.0],[130.0,72.5],[134.0,72.0],[138.0,71.5],[142.0,71.0],[145.0,70.5],
-  [150.0,69.5],[155.0,69.0],[160.0,68.5],[163.0,68.0],[168.0,67.5],[170.0,68.5],[172.0,70.0],[175.0,71.0],
-  [177.0,69.0],[180.0,68.5],[-178.0,68.0],[-175.0,67.5],[-172.0,66.5],[-170.0,65.5],[-168.0,64.5],[-165.0,63.5],[-162.0,62.5],
-  [160.0,61.0],[162.0,59.5],[163.0,58.0],[162.5,56.0],[161.0,55.0],[159.5,53.5],[158.5,52.0],
-  [160.5,51.5],[162.5,53.0],[164.0,55.0],[164.5,57.0],[164.0,59.0],[163.0,60.5],[162.0,61.5],
-  [159.0,60.0],[156.0,58.5],[153.0,57.0],[150.0,56.0],[147.0,55.0],[144.0,54.0],[142.0,52.5],[140.5,50.5],
-  [138.5,48.5],[136.0,47.0],[134.0,46.0],[132.5,44.5],[131.5,43.5],[131.0,42.5],
-  [130.0,43.5],[128.0,44.5],[126.0,45.5],[124.0,46.5],[122.0,47.5],[120.0,49.0],[118.0,49.5],[116.0,49.5],[114.0,50.0],[112.0,50.5],
-  [110.0,51.0],[108.0,51.5],[106.0,51.0],[104.0,50.5],[102.0,50.0],[100.0,49.5],[98.0,49.5],[96.0,50.0],[94.0,50.5],[92.0,51.0],
-  [90.0,50.5],[88.0,49.5],[86.0,49.0],[84.0,49.5],[82.0,50.5],[80.0,51.5],[78.0,52.0],[76.0,52.5],[74.0,53.0],[72.0,54.0],[70.0,54.5],
-  [68.0,55.0],[66.0,54.5],[64.0,54.0],[62.0,53.5],[60.0,53.0],[58.0,52.0],[56.0,51.5],[54.0,51.0],[52.0,51.5],[50.0,52.0],
-  [48.0,52.5],[46.0,51.5],[44.0,50.5],[42.0,49.5],[40.0,48.5],[38.0,47.5],[36.0,46.5],[34.0,46.0],[32.0,46.5],
-  [34.0,45.0],[36.0,44.5],[38.0,44.0],[40.0,43.5],[42.0,43.0],[43.5,42.0],[44.5,41.0],[46.0,41.5],[47.5,42.5],[48.5,43.5],
-  [49.0,44.5],[50.0,45.5],[51.0,46.5],[52.0,47.5],[53.0,48.5],[54.0,50.0],[53.5,51.5],[52.5,53.0],[51.5,54.5],
-  [50.5,55.5],[49.0,56.5],[47.0,57.5],[45.0,58.0],[43.0,57.5],[41.0,57.0],[39.0,56.5],[37.0,56.0],[35.0,55.5],[33.0,55.0],
-  [31.0,54.5],[29.0,54.0],[27.0,54.0],[25.0,54.0],[23.0,54.5],[21.5,54.5]
-];
-
-const MAP_BOUNDS={lonMin:19,lonMax:180,latMin:40,latMax:78};
-let mapBaseW=0,mapBaseH=0,mapBaseX=0,mapBaseY=0;
-function computeMapBase(){
-  mapBaseW=W*0.92;mapBaseH=H*0.85;
-  mapBaseX=W*0.04;mapBaseY=H*0.07;
-}
-function geoToScreen(lon,lat){
-  let L=lon;if(L<-90)L+=360;
-  const xNorm=(L-MAP_BOUNDS.lonMin)/(MAP_BOUNDS.lonMax-MAP_BOUNDS.lonMin);
-  const yNorm=1-(lat-MAP_BOUNDS.latMin)/(MAP_BOUNDS.latMax-MAP_BOUNDS.latMin);
-  return [mapBaseX+xNorm*mapBaseW,mapBaseY+yNorm*mapBaseH];
-}
-function screenToGeo(sx,sy){
-  const xNorm=(sx-mapBaseX)/mapBaseW;
-  const yNorm=(sy-mapBaseY)/mapBaseH;
-  return [MAP_BOUNDS.lonMin+xNorm*(MAP_BOUNDS.lonMax-MAP_BOUNDS.lonMin),MAP_BOUNDS.latMax-yNorm*(MAP_BOUNDS.latMax-MAP_BOUNDS.latMin)];
-}
-
-let mapScreenPts=[];
-function buildMap(){
-  computeMapBase();
-  mapScreenPts=RUSSIA_OUTLINE.map(p=>geoToScreen(p[0],p[1]));
-  if(state.cities.length)state.cities.forEach(c=>{const [x,y]=geoToScreen(c.lon,c.lat);c.wx=x;c.wy=y;});
-  if(state.launchers.length)state.launchers.forEach(l=>{const [x,y]=geoToScreen(l.lon,l.lat);l.wx=x;l.wy=y;});
-}
-
-const camera={x:0,y:0,zoom:1,targetZoom:1};
-function worldToScreen(wx,wy){
-  return [(wx-camera.x)*camera.zoom+W/2,(wy-camera.y)*camera.zoom+H/2];
-}
-function screenToWorld(sx,sy){
-  return [(sx-W/2)/camera.zoom+camera.x,(sy-H/2)/camera.zoom+camera.y];
-}
-
-const CITY_DEFS=[
-  {name:'Москва',lon:37.6,lat:55.75},{name:'С-Петербург',lon:30.3,lat:59.9},
-  {name:'Новосибирск',lon:82.9,lat:55.0},{name:'Екатеринбург',lon:60.6,lat:56.8},
-  {name:'Казань',lon:49.1,lat:55.8},{name:'Владивосток',lon:131.9,lat:43.1},
-  {name:'Красноярск',lon:92.8,lat:56.0},{name:'Хабаровск',lon:135.1,lat:48.5}
-];
+// ============ РЕГИОНЫ (вымышленные города) ============
+const REGIONS={
+  severny:{
+    name:'СЕВЕРНЫЙ',
+    center:[38,64],
+    cities:[
+      {name:'Северск',lon:37.8,lat:64.5},
+      {name:'Полярный',lon:32.5,lat:67.2},
+      {name:'Островной',lon:40.5,lat:68.1}
+    ]
+  },
+  ural:{
+    name:'УРАЛЬСКИЙ',
+    center:[60,56],
+    cities:[
+      {name:'Заречный',lon:58.5,lat:56.8},
+      {name:'Новоуральск',lon:60.1,lat:57.2},
+      {name:'Трёхгорный',lon:59.2,lat:55.0}
+    ]
+  },
+  sibir:{
+    name:'СИБИРСКИЙ',
+    center:[90,56],
+    cities:[
+      {name:'Озёрск-Сибирский',lon:88.5,lat:56.5},
+      {name:'Снежинск',lon:91.2,lat:55.8},
+      {name:'Лесной',lon:93.0,lat:56.8},
+      {name:'Зеленогорск-Вост.',lon:87.0,lat:55.2}
+    ]
+  },
+  dalny:{
+    name:'ДАЛЬНЕВОСТОЧНЫЙ',
+    center:[135,48],
+    cities:[
+      {name:'Большой Камень',lon:132.5,lat:43.2},
+      {name:'Сибирцево',lon:136.0,lat:47.5},
+      {name:'Липовцы',lon:133.8,lat:44.8}
+    ]
+  }
+};
 
 const OBJ_TYPES=[
-  {type:'airport',name:'Аэропорт',icon:'✈',hp:100},
+  {type:'airport',name:'Аэродром',icon:'✈',hp:100},
   {type:'factory',name:'Завод',icon:'⚙',hp:100},
   {type:'power',name:'Электростанция',icon:'⚡',hp:100},
-  {type:'residential',name:'Жилые кварталы',icon:'🏘',hp:150},
+  {type:'residential',name:'Жилой район',icon:'🏘',hp:150},
   {type:'military',name:'Военная база',icon:'🎖',hp:120}
 ];
 
@@ -347,17 +415,19 @@ const settings={
   missiles:true,planes:true,uavs:true,dayNight:true,
   sound:true,voice:true,
   radarRange:80,speed:70,intensity:80,
-  launcherLimit:8,unlimited:false,
-  costS400:500,costPantsir:300,costTunguska:150,
+  launcherLimit:10,unlimited:false,
+  costS400:500,costPantsir:300,costTunguska:150,costHeli:400,
   reloadS400:8,reloadPantsir:4,reloadTunguska:2.5,
-  startBudget:2000,budgetAdd:500
+  startBudget:2000,budgetAdd:500,
+  mapScale:100000
 };
 
 const state={
   running:false,paused:false,
   score:0,wave:1,budget:2000,
+  currentRegion:'sibir',
   cities:[],threats:[],projectiles:[],explosions:[],
-  launchers:[],
+  launchers:[],helicopters:[],
   mode:'radar',
   time:6*60,elapsed:0,
   dayPhase:0,
@@ -367,28 +437,56 @@ const state={
   lastSpawn:0,
   docs:[],
   currentTooltipTarget:null,
-  timeMultiplier:1
+  timeMultiplier:1,
+  stats:{
+    launched:0,hits:0,misses:0,
+    threatsSpawned:0,threatsDestroyed:0,
+    objectsDamaged:0,objectsDestroyed:0,
+    byType:{missile:0,plane:0,uav:0},
+    bySystem:{s400:0,pantsir:0,tunguska:0,heli:0},
+    avgFlightTime:0,totalFlightTime:0
+  }
 };
 
-// ============ ИНИЦИАЛИЗАЦИЯ ============
-function initCities(){
-  state.cities=CITY_DEFS.map(d=>{
-    const [x,y]=geoToScreen(d.lon,d.lat);
-    const objects=OBJ_TYPES.map(o=>({...o,hp:o.hp,maxHp:o.hp,alive:true}));
-    return {...d,wx:x,wy:y,objects};
-  });
-}
+const camera={x:0,y:0,zoom:1,targetZoom:1};
+function worldToScreen(wx,wy){return [(wx-camera.x)*camera.zoom+W/2,(wy-camera.y)*camera.zoom+H/2];}
+function screenToWorld(sx,sy){return [(sx-W/2)/camera.zoom+camera.x,(sy-H/2)/camera.zoom+camera.y];}
 
-function initLaunchers(){
-  const defs=[
-    {type:'s400',lon:37.5,lat:55.5,ammo:20,range:0.18,speed:10},
-    {type:'pantsir',lon:30.2,lat:59.7,ammo:30,range:0.10,speed:8},
-    {type:'tunguska',lon:82.8,lat:54.8,ammo:40,range:0.07,speed:6}
-  ];
-  state.launchers=defs.map((d,idx)=>{
-    const [x,y]=geoToScreen(d.lon,d.lat);
-    return {...d,wx:x,wy:y,auto:false,lastFire:0,id:idx};
+// Масштаб: 1 пиксель = mapScale см = mapScale/100 м
+// При 1:100000, 1px = 1000м = 1км. Карта региона ~200km = 200px
+function getScaleFactor(){return settings.mapScale/100000;} // 1 = базовый
+
+// ============ ИНИЦИАЛИЗАЦИЯ ============
+function initRegion(regionKey){
+  state.currentRegion=regionKey;
+  const region=REGIONS[regionKey];
+  document.getElementById('regionName').textContent=region.name;
+  
+  state.cities=region.cities.map(d=>{
+    // Координаты в пикселях относительно центра экрана (масштаб региона)
+    const sf=getScaleFactor();
+    const px=(d.lon-region.center[0])*15*sf; // 15px на градус
+    const py=(d.lat-region.center[1])*15*sf;
+    const objects=OBJ_TYPES.map(o=>({...o,hp:o.hp,maxHp:o.hp,alive:true}));
+    return {...d,wx:px,wy:py,objects};
   });
+  
+  // Начальные ПВО
+  state.launchers=[];
+  state.helicopters=[];
+  const defs=[
+    {type:'s400',lon:region.cities[0].lon,lat:region.cities[0].lat,ammo:20,range:0.18,speed:10},
+    {type:'pantsir',lon:region.cities[1]?region.cities[1].lon:region.cities[0].lon,lat:region.cities[1]?region.cities[1].lat:region.cities[0].lat,ammo:30,range:0.10,speed:8},
+    {type:'tunguska',lon:region.cities[2]?region.cities[2].lon:region.cities[0].lon,lat:region.cities[2]?region.cities[2].lat:region.cities[0].lat,ammo:40,range:0.07,speed:6}
+  ];
+  defs.forEach((d,idx)=>{
+    const sf=getScaleFactor();
+    const px=(d.lon-region.center[0])*15*sf;
+    const py=(d.lat-region.center[1])*15*sf;
+    state.launchers.push({...d,wx:px,wy:py,auto:false,lastFire:0,id:idx,engagedTarget:null});
+  });
+  
+  camera.x=0;camera.y=0;camera.zoom=1;camera.targetZoom=1;
 }
 
 // ============ АУДИО ============
@@ -414,6 +512,7 @@ function playSound(type){
     case'hit':o.type='triangle';o.frequency.setValueAtTime(1200,t);o.frequency.exponentialRampToValueAtTime(200,t+.15);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.15);break;
     case'deploy':o.type='sine';o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(800,t+.15);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.2);break;
     case'swarm':o.type='sawtooth';o.frequency.setValueAtTime(200,t);o.frequency.linearRampToValueAtTime(800,t+.5);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.start(t);o.stop(t+.6);break;
+    case'heli':o.type='sawtooth';o.frequency.setValueAtTime(80,t);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3);break;
   }
 }
 
@@ -423,14 +522,10 @@ function addDoc(type,title,desc){
   const time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
   const elapsed=formatElapsed(state.elapsed);
   state.docs.unshift({type,title,desc,time,elapsed});
-  if(state.docs.length>200)state.docs.length=200;
+  if(state.docs.length>300)state.docs.length=300;
 }
-function formatElapsed(s){
-  const m=Math.floor(s/60),sec=Math.floor(s%60);
-  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
-}
+function formatElapsed(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
 
-// ============ РАЗВЕДКА ============
 function addIntel(text,type='info'){
   const el=document.createElement('div');
   el.className='msg '+type;
@@ -438,7 +533,7 @@ function addIntel(text,type='info'){
   el.textContent='['+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+'] '+text;
   const c=document.getElementById('intelMsgs');
   c.insertBefore(el,c.firstChild);
-  while(c.children.length>10)c.removeChild(c.lastChild);
+  while(c.children.length>12)c.removeChild(c.lastChild);
   if(settings.voice)speak(text);
 }
 function speak(text){
@@ -449,8 +544,7 @@ function speak(text){
   speechSynthesis.speak(u);
 }
 
-// ============ УГРОЗЫ (РЕАЛИСТИЧНЫЕ СКОРОСТИ) ============
-// При х1: ракета летит ~25-40 сек до города, самолёт ~60-90 сек, БПЛА ~120-180 сек
+// ============ УГРОЗЫ ============
 function spawnThreat(){
   const types=[];
   if(settings.missiles)types.push('missile','missile');
@@ -459,12 +553,12 @@ function spawnThreat(){
   if(!types.length)return;
   const type=types[Math.floor(Math.random()*types.length)];
   const side=Math.floor(Math.random()*4);
-  let x,y;
-  if(side===0){x=Math.random()*W;y=-30}
-  else if(side===1){x=W+30;y=Math.random()*H}
-  else if(side===2){x=Math.random()*W;y=H+30}
-  else{x=-30;y=Math.random()*H}
-  const [wx,wy]=screenToWorld(x,y);
+  let wx,wy;
+  const margin=400;
+  if(side===0){wx=(Math.random()-.5)*W*1.5;wy=-margin}
+  else if(side===1){wx=margin+Math.random()*W;wy=(Math.random()-.5)*H*1.5}
+  else if(side===2){wx=(Math.random()-.5)*W*1.5;wy=margin+Math.random()*H}
+  else{wx=-margin-Math.random()*W;wy=(Math.random()-.5)*H*1.5}
   
   const aliveCities=state.cities.filter(c=>c.objects.some(o=>o.alive));
   if(!aliveCities.length)return;
@@ -472,71 +566,75 @@ function spawnThreat(){
   const dx=target.wx-wx,dy=target.wy-wy;
   const dist=Math.hypot(dx,dy);
   
-  // РЕАЛИСТИЧНЫЕ СКОРОСТИ (пикс/сек при х1)
-  // Ракета: ~25 px/s (долетит за ~30-50 сек на среднюю дистанцию)
-  // Самолёт: ~12 px/s (долетит за ~60-100 сек)
-  // БПЛА: ~6 px/s (долетит за ~120-200 сек)
-  const baseSpd=type==='missile'?25:type==='plane'?12:6;
-  const spd=baseSpd*(settings.speed/100);
-  const realSpd=type==='missile'?7500:type==='plane'?950:180;
-  const realAlt=type==='missile'?(80+Math.random()*220):type==='plane'?(8+Math.random()*4):(0.3+Math.random()*4);
+  // РЕАЛИСТИЧНЫЕ СКОРОСТИ с учётом масштаба
+  // При масштабе 1:100000, 1px = 1000м
+  // Ракета 7500 км/ч = 2083 м/с = 2.08 px/с (очень медленно!)
+  // Для играбельности умножаем на 10, но показываем реальную скорость в цифрах
+  const realSpd=type==='missile'?7500:type==='plane'?950:180; // км/ч
+  const realSpdMs=realSpd*1000/3600; // м/с
+  const sf=getScaleFactor();
+  const pxPerMeter=1/(settings.mapScale/100); // px на метр
+  const visualSpd=realSpdMs*pxPerMeter*10*sf; // ×10 для играбельности
   
   state.threats.push({
     type,wx,wy,
-    vx:dx/dist*spd,vy:dy/dist*spd,
+    vx:dx/dist*visualSpd,vy:dy/dist*visualSpd,
     target,
     hp:type==='missile'?1:type==='plane'?2:1,
     detected:false,detectedAt:0,
     size:type==='missile'?4:type==='plane'?8:5,
     trail:[],
-    realSpd,realAlt,
-    spawnTime:state.elapsed
+    realSpd,realAlt:type==='missile'?(80+Math.random()*220):type==='plane'?(8+Math.random()*4):(0.3+Math.random()*4),
+    spawnTime:state.elapsed,
+    distToTarget:dist
   });
+  state.stats.threatsSpawned++;
+  state.stats.byType[type]=(state.stats.byType[type]||0)+1;
   
   const names={missile:'БАЛЛИСТИЧЕСКАЯ РАКЕТА',plane:'САМОЛЁТ',uav:'БПЛА'};
-  addIntel('Обнаружена цель: '+names[type]+' — курс на '+target.name,'warn');
-  addDoc('intel','Обнаружена угроза',names[type]+' направляется к '+target.name+'. Высота: '+realAlt.toFixed(1)+' км, скорость: '+realSpd+' км/ч.');
+  addIntel('Обнаружена: '+names[type]+' → '+target.name,'warn');
+  addDoc('intel','Обнаружена угроза',names[type]+' к '+target.name+'. Высота: '+(type==='missile'?(80+Math.random()*220).toFixed(0):type==='plane'?(8+Math.random()*4).toFixed(1):(0.3+Math.random()*4).toFixed(1))+' км, скорость: '+realSpd+' км/ч.');
   playSound('alert');
 }
 
 function spawnSwarm(targetCity){
-  const count=12+Math.floor(Math.random()*8);
-  addIntel('⚠ МАССОВАЯ АТАКА: '+count+' БПЛА на '+targetCity.name+'!','crit');
-  addDoc('intel','Массовая атака БПЛА','Зафиксирован рой из '+count+' БПЛА, направляющихся к '+targetCity.name+'. Требуется немедленное реагирование.');
+  const count=10+Math.floor(Math.random()*6);
+  addIntel('⚠ МАССОВАЯ АТАКА: '+count+' БПЛА → '+targetCity.name,'crit');
+  addDoc('intel','Массовая атака','Рой из '+count+' БПЛА к '+targetCity.name+'.');
   playSound('swarm');
-  
   const alert=document.getElementById('swarmAlert');
-  alert.textContent='⚠ МАССОВАЯ АТАКА БПЛА → '+targetCity.name+' ('+count+' ед.) ⚠';
+  alert.textContent='⚠ МАССОВАЯ АТАКА БПЛА → '+targetCity.name+' ('+count+') ⚠';
   alert.classList.add('show');
-  setTimeout(()=>alert.classList.remove('show'),4000);
+  setTimeout(()=>alert.classList.remove('show'),3500);
   
   for(let i=0;i<count;i++){
     setTimeout(()=>{
       if(!state.running)return;
       const side=Math.floor(Math.random()*4);
-      let x,y;
-      if(side===0){x=targetCity.wx+(Math.random()-.5)*400;y=targetCity.wy-300-Math.random()*200}
-      else if(side===1){x=targetCity.wx+300+Math.random()*200;y=targetCity.wy+(Math.random()-.5)*400}
-      else if(side===2){x=targetCity.wx+(Math.random()-.5)*400;y=targetCity.wy+300+Math.random()*200}
-      else{x=targetCity.wx-300-Math.random()*200;y=targetCity.wy+(Math.random()-.5)*400}
+      let wx,wy;
+      const margin=300;
+      if(side===0){wx=targetCity.wx+(Math.random()-.5)*300;wy=targetCity.wy-margin-Math.random()*150}
+      else if(side===1){wx=targetCity.wx+margin+Math.random()*150;wy=targetCity.wy+(Math.random()-.5)*300}
+      else if(side===2){wx=targetCity.wx+(Math.random()-.5)*300;wy=targetCity.wy+margin+Math.random()*150}
+      else{wx=targetCity.wx-margin-Math.random()*150;wy=targetCity.wy+(Math.random()-.5)*300}
       
-      const dx=targetCity.wx-x,dy=targetCity.wy-y;
+      const dx=targetCity.wx-wx,dy=targetCity.wy-wy;
       const dist=Math.hypot(dx,dy);
-      const spd=6*(settings.speed/100)*(0.8+Math.random()*0.4);
+      const realSpdMs=180*1000/3600;
+      const pxPerMeter=1/(settings.mapScale/100);
+      const visualSpd=realSpdMs*pxPerMeter*10*getScaleFactor();
       
       state.threats.push({
-        type:'uav',wx:x,wy:y,
-        vx:dx/dist*spd,vy:dy/dist*spd,
-        target:targetCity,
-        hp:1,
-        detected:false,detectedAt:0,
-        size:5,
-        trail:[],
-        realSpd:180,realAlt:0.3+Math.random()*4,
-        spawnTime:state.elapsed,
-        swarm:true
+        type:'uav',wx,wy,
+        vx:dx/dist*visualSpd,vy:dy/dist*visualSpd,
+        target:targetCity,hp:1,
+        detected:false,detectedAt:0,size:5,
+        trail:[],realSpd:180,realAlt:0.3+Math.random()*4,
+        spawnTime:state.elapsed,distToTarget:dist,swarm:true
       });
-    },i*300);
+      state.stats.threatsSpawned++;
+      state.stats.byType.uav=(state.stats.byType.uav||0)+1;
+    },i*250);
   }
 }
 
@@ -546,85 +644,104 @@ function fireAt(target,launcherType,launcherId){
   if(launcherId!==undefined){
     launcher=state.launchers.find(l=>l.id===launcherId&&l.type===launcherType);
   }else{
-    launcher=state.launchers
-      .filter(l=>l.type===launcherType&&l.ammo>0)
-      .sort((a,b)=>{
-        const da=Math.hypot(target.wx-a.wx,target.wy-a.wy);
-        const db=Math.hypot(target.wx-b.wx,target.wy-b.wy);
-        return da-db;
-      })[0];
+    launcher=state.launchers.filter(l=>l.type===launcherType&&l.ammo>0)
+      .sort((a,b)=>Math.hypot(target.wx-a.wx,target.wy-a.wy)-Math.hypot(target.wx-b.wx,target.wy-b.wy))[0];
   }
-  
-  if(!launcher){
-    addIntel('Нет доступных '+launcherType.toUpperCase(),'crit');
-    return false;
-  }
+  if(!launcher){addIntel('Нет '+launcherType.toUpperCase(),'crit');return false;}
   const dist=Math.hypot(target.wx-launcher.wx,target.wy-launcher.wy);
   const rangePx=launcher.range*Math.max(W,H);
-  if(dist>rangePx){
-    addIntel(launcherType.toUpperCase()+': цель вне зоны','warn');
-    return false;
-  }
+  if(dist>rangePx){addIntel(launcherType.toUpperCase()+': вне зоны','warn');return false;}
   const reloadTime=launcher.type==='s400'?settings.reloadS400:launcher.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
-  const now=state.elapsed;
-  if(now-launcher.lastFire<reloadTime){
-    addIntel(launcherType.toUpperCase()+': перезарядка '+Math.ceil(reloadTime-(now-launcher.lastFire))+'с','warn');
-    return false;
-  }
+  if(state.elapsed-launcher.lastFire<reloadTime){addIntel(launcherType.toUpperCase()+': КД '+Math.ceil(reloadTime-(state.elapsed-launcher.lastFire))+'с','warn');return false;}
   
   launcher.ammo--;
-  launcher.lastFire=now;
+  launcher.lastFire=state.elapsed;
+  launcher.engagedTarget=target;
   updateAmmoUI();
   launcherListDirty=true;
   
   const dx=target.wx-launcher.wx,dy=target.wy-launcher.wy;
   const d=Math.hypot(dx,dy);
-  // Скорость снаряда ПВО — быстрее цели, но реалистично
-  const interceptSpd=launcher.speed*40; // ~240-400 px/s
+  // Скорость ракеты ПВО: С-400 ~2000 м/с, Панцирь ~1200 м/с, Тунгуска ~900 м/с
+  const realSpdMs=launcher.type==='s400'?2000:launcher.type==='pantsir'?1200:900;
+  const pxPerMeter=1/(settings.mapScale/100);
+  const visualSpd=realSpdMs*pxPerMeter*10*getScaleFactor();
+  
   state.projectiles.push({
     wx:launcher.wx,wy:launcher.wy,
-    vx:dx/d*interceptSpd,vy:dy/d*interceptSpd,
-    target,targetThreat:target,type:launcher.type,
+    startX:launcher.wx,startY:launcher.wy,
+    targetX:target.wx,targetY:target.wy,
+    vx:dx/d*visualSpd,vy:dy/d*visualSpd,
+    target,type:launcher.type,
     launcherId:launcher.id,
-    trail:[]
+    trail:[],
+    t:0, // для параболической траектории
+    totalDist:d,
+    realSpd:realSpdMs
   });
+  state.stats.launched++;
   playSound('launch');
-  addIntel('🚀 ПУСК '+launcher.type.toUpperCase()+' → '+targetTypeLabel(target.type),'ok');
-  addDoc('intercept','Произведён пуск',launcher.type.toUpperCase()+' произвёл пуск ракеты по цели: '+targetTypeLabel(target.type)+'. Дистанция: '+Math.round(dist)+'px. Перезарядка: '+reloadTime+'с.');
+  addIntel('🚀 ПУСК '+launcher.type.toUpperCase()+' → '+(target.type==='missile'?'Ракета':target.type==='plane'?'Самолёт':'БПЛА'),'ok');
+  addDoc('intercept','Пуск',launcher.type.toUpperCase()+' → цель. Дист: '+Math.round(dist)+'м. Скор. ракеты: '+realSpdMs+' м/с.');
   return true;
 }
 
-function targetTypeLabel(t){
-  return t==='missile'?'Ракета':t==='plane'?'Самолёт':'БПЛА';
+function targetTypeLabel(t){return t==='missile'?'Ракета':t==='plane'?'Самолёт':'БПЛА';}
+
+// ============ ВЕРТОЛЁТЫ ============
+function spawnHelicopter(wx,wy){
+  if(state.budget<settings.costHeli){addIntel('Недостаточно средств для вертолёта','crit');return false;}
+  state.budget-=settings.costHeli;
+  document.getElementById('budget').textContent=state.budget;
+  const id=state.helicopters.length?Math.max(...state.helicopters.map(h=>h.id))+1:0;
+  state.helicopters.push({
+    id,wx,wy,baseX:wx,baseY:wy,
+    ammo:20,maxAmmo:20,
+    state:'ground', // ground, takeoff, flying, returning, landing
+    target:null,
+    lastFire:0,
+    reloadTime:1.5,
+    speed:80*getScaleFactor() // ~80 м/с визуальная
+  });
+  playSound('deploy');
+  addIntel('🚁 Вертолёт #'+id+' развёрнут','ok');
+  addDoc('deploy','Вертолёт','Вертолёт огневой группы #'+id+' развёрнут. Боезапас: 20.');
+  updateHeliUI();
+  return true;
 }
 
-// ============ РАЗМЕЩЕНИЕ ПВО ============
+function commandHelicopter(heli,wx,wy){
+  if(heli.state!=='ground'&&heli.state!=='landing')return;
+  heli.target={wx,wy};
+  heli.state='takeoff';
+  addIntel('🚁 Вертолёт #'+heli.id+' поднят в воздух','ok');
+  playSound('heli');
+}
+
+function returnHelicopter(heli){
+  if(heli.state==='ground'||heli.state==='landing')return;
+  heli.state='returning';
+  heli.target={wx:heli.baseX,wy:heli.baseY};
+  addIntel('🚁 Вертолёт #'+heli.id+' возвращается','ok');
+}
+
+// ============ РАЗМЕЩЕНИЕ ============
 function tryPlaceLauncher(wx,wy,type){
-  const totalLaunchers=state.launchers.length;
-  if(!settings.unlimited&&totalLaunchers>=settings.launcherLimit){
-    addIntel('Достигнут лимит систем ПВО ('+settings.launcherLimit+')','crit');
-    return false;
-  }
+  if(type==='heli'){return spawnHelicopter(wx,wy);}
+  const total=state.launchers.length;
+  if(!settings.unlimited&&total>=settings.launcherLimit){addIntel('Лимит систем: '+settings.launcherLimit,'crit');return false;}
   const cost=type==='s400'?settings.costS400:type==='pantsir'?settings.costPantsir:settings.costTunguska;
-  if(state.budget<cost){
-    addIntel('Недостаточно средств (нужно '+cost+', есть '+state.budget+')','crit');
-    return false;
-  }
+  if(state.budget<cost){addIntel('Нужно '+cost+', есть '+state.budget,'crit');return false;}
   state.budget-=cost;
   document.getElementById('budget').textContent=state.budget;
-  const [lon,lat]=screenToGeo(wx,wy);
-  const def={
-    s400:{ammo:20,range:0.18,speed:10},
-    pantsir:{ammo:30,range:0.10,speed:8},
-    tunguska:{ammo:40,range:0.07,speed:6}
-  }[type];
+  const def={s400:{ammo:20,range:0.18,speed:10},pantsir:{ammo:30,range:0.10,speed:8},tunguska:{ammo:40,range:0.07,speed:6}}[type];
   const id=state.launchers.length?Math.max(...state.launchers.map(l=>l.id))+1:0;
-  state.launchers.push({type,wx,wy,lon,lat,...def,auto:false,lastFire:0,id});
+  state.launchers.push({type,wx,wy,...def,auto:false,lastFire:0,id,engagedTarget:null});
   updateAmmoUI();
   launcherListDirty=true;
   playSound('deploy');
-  addIntel('✓ Размещён '+type.toUpperCase()+' ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]','ok');
-  addDoc('deploy','Развёрнута система ПВО',type.toUpperCase()+' развёрнут в точке ['+lon.toFixed(1)+'°E, '+lat.toFixed(1)+'°N]. Боезапас: '+def.ammo+' снарядов. Стоимость: '+cost+'💰.');
+  addIntel('✓ '+type.toUpperCase()+' развёрнут','ok');
+  addDoc('deploy','Развёртывание',type.toUpperCase()+' размещён. Боезапас: '+def.ammo+'.');
   return true;
 }
 
@@ -636,11 +753,11 @@ function addExplosion(wx,wy,size=20,color='#f80'){
 // ============ ОБНОВЛЕНИЕ ============
 let launcherListDirty=true;
 let launcherListTimer=0;
+let lastLauncherHTML='';
+let lastHeliHTML='';
 
 function update(dt){
   if(state.paused)return;
-  
-  // Применяем множитель скорости ко всему
   const effDt=dt*state.timeMultiplier;
   state.elapsed+=effDt;
   
@@ -668,17 +785,17 @@ function update(dt){
   const spawnInterval=5/(settings.intensity/100);
   if(state.lastSpawn>spawnInterval){
     state.lastSpawn=0;
-    if(Math.random()<0.75)spawnThreat();
+    if(Math.random()<0.7)spawnThreat();
   }
   
   camera.zoom+=(camera.targetZoom-camera.zoom)*0.15;
   
-  // Угрозы — все движения умножаются на effDt
+  // Угрозы
   for(let i=state.threats.length-1;i>=0;i--){
     const t=state.threats[i];
     t.wx+=t.vx*effDt;t.wy+=t.vy*effDt;
     t.trail.push({wx:t.wx,wy:t.wy});
-    if(t.trail.length>20)t.trail.shift();
+    if(t.trail.length>25)t.trail.shift();
     
     const [sx,sy]=worldToScreen(t.wx,t.wy);
     const distR=Math.hypot(sx-W/2,sy-H/2);
@@ -691,73 +808,138 @@ function update(dt){
     for(const c of state.cities){
       const aliveObjs=c.objects.filter(o=>o.alive);
       if(!aliveObjs.length)continue;
-      if(Math.hypot(t.wx-c.wx,t.wy-c.wy)<25){
+      if(Math.hypot(t.wx-c.wx,t.wy-c.wy)<22){
         const target=aliveObjs[Math.floor(Math.random()*aliveObjs.length)];
         const dmg=30+Math.random()*50;
         target.hp-=dmg;
-        addExplosion(t.wx,t.wy,35,'#f80');
+        addExplosion(t.wx,t.wy,30,'#f80');
         
         if(target.hp<=0){
           target.hp=0;target.alive=false;
+          state.stats.objectsDestroyed++;
           addIntel('УНИЧТОЖЕН: '+target.name+' в '+c.name,'crit');
-          addDoc('strike','Поражение объекта',target.icon+' '+target.name+' в г. '+c.name+' полностью уничтожен. Урон: '+Math.round(dmg)+'.');
+          addDoc('strike','Уничтожение',target.icon+' '+target.name+' в '+c.name+'. Урон: '+Math.round(dmg)+'.');
         }else{
+          state.stats.objectsDamaged++;
           addIntel('Повреждён: '+target.name+' в '+c.name+' ('+Math.round(target.hp)+'HP)','warn');
-          addDoc('strike','Повреждение объекта',target.icon+' '+target.name+' в г. '+c.name+' повреждён. Урон: '+Math.round(dmg)+'. Осталось HP: '+Math.round(target.hp)+'.');
+          addDoc('strike','Повреждение',target.icon+' '+target.name+' в '+c.name+'. Урон: '+Math.round(dmg)+'. HP: '+Math.round(target.hp)+'.');
         }
-        
         state.threats.splice(i,1);
         updateObjsUI();
-        if(!state.cities.some(c=>c.objects.some(o=>o.alive))){
-          endGame();
-        }
+        if(!state.cities.some(c=>c.objects.some(o=>o.alive))){endGame();}
         break;
       }
     }
     
-    if(t.wx<-500||t.wx>W+500||t.wy<-500||t.wy>H+500){
+    if(t.wx<-600||t.wx>W+600||t.wy<-600||t.wy>H+600){
       state.threats.splice(i,1);
     }
   }
   
-  // АВТОЗАЩИТА — работает для ВСЕХ систем с включённым авто
+  // АВТОЗАЩИТА: каждая ПВО — своя уникальная цель
+  const engagedTargets=new Set();
+  // Сначала собираем кто уже занят ручным пуском
+  state.launchers.forEach(l=>{if(l.engagedTarget)engagedTargets.add(l.engagedTarget);});
+  
   for(const l of state.launchers){
     if(!l.auto||l.ammo<=0)continue;
     const reloadTime=l.type==='s400'?settings.reloadS400:l.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     if(state.elapsed-l.lastFire<reloadTime)continue;
     const rangePx=l.range*Math.max(W,H);
+    // Найти ближайшую НЕ занятую цель
     let best=null,bestD=rangePx;
     for(const t of state.threats){
       if(!t.detected)continue;
+      if(engagedTargets.has(t))continue;
       const d=Math.hypot(t.wx-l.wx,t.wy-l.wy);
-      if(d<bestD){bestD=d;best=t}
+      if(d<bestD){bestD=d;best=t;}
     }
     if(best){
+      engagedTargets.add(best);
       fireAt(best,l.type,l.id);
     }
   }
   
-  // Снаряды
+  // Вертолёты
+  for(const heli of state.helicopters){
+    if(heli.state==='takeoff'||heli.state==='flying'||heli.state==='returning'||heli.state==='landing'){
+      if(!heli.target)continue;
+      const dx=heli.target.wx-heli.wx,dy=heli.target.wy-heli.wy;
+      const d=Math.hypot(dx,dy);
+      if(d<5){
+        if(heli.state==='takeoff'){heli.state='flying';}
+        else if(heli.state==='returning'){heli.state='landing';}
+        else if(heli.state==='landing'){heli.state='ground';heli.target=null;}
+      }else{
+        const spd=heli.speed;
+        heli.wx+=dx/d*spd*effDt;
+        heli.wy+=dy/d*spd*effDt;
+      }
+      
+      // Автоатака в воздухе
+      if(heli.state==='flying'&&heli.ammo>0){
+        const reloadTime=heli.reloadTime;
+        if(state.elapsed-heli.lastFire>=reloadTime){
+          let best=null,bestD=80*getScaleFactor();
+          for(const t of state.threats){
+            if(!t.detected)continue;
+            if(engagedTargets.has(t))continue;
+            const d=Math.hypot(t.wx-heli.wx,t.wy-heli.wy);
+            if(d<bestD){bestD=d;best=t;}
+          }
+          if(best){
+            engagedTargets.add(best);
+            // Вертолёт стреляет
+            heli.ammo--;
+            heli.lastFire=state.elapsed;
+            const dx2=best.wx-heli.wx,dy2=best.wy-heli.wy;
+            const d2=Math.hypot(dx2,dy2);
+            const bulletSpd=300*getScaleFactor();
+            state.projectiles.push({
+              wx:heli.wx,wy:heli.wy,
+              startX:heli.wx,startY:heli.wy,
+              targetX:best.wx,targetY:best.wy,
+              vx:dx2/d2*bulletSpd,vy:dy2/d2*bulletSpd,
+              target:best,type:'heli',
+              launcherId:heli.id,
+              trail:[],t:0,totalDist:d2,realSpd:300
+            });
+            state.stats.launched++;
+            state.stats.bySystem.heli=(state.stats.bySystem.heli||0)+1;
+            playSound('launch');
+          }
+        }
+      }
+    }
+  }
+  
+  // Снаряды с ПАРАБОЛИЧЕСКОЙ траекторией
   for(let i=state.projectiles.length-1;i>=0;i--){
     const p=state.projectiles[i];
     p.wx+=p.vx*effDt;p.wy+=p.vy*effDt;
+    p.t+=effDt;
     p.trail.push({wx:p.wx,wy:p.wy});
-    if(p.trail.length>25)p.trail.shift();
+    if(p.trail.length>30)p.trail.shift();
     
     let hit=false;
     for(let j=state.threats.length-1;j>=0;j--){
       const t=state.threats[j];
-      if(Math.hypot(p.wx-t.wx,p.wy-t.wy)<t.size+8){
+      if(Math.hypot(p.wx-t.wx,p.wy-t.wy)<t.size+10){
         t.hp--;
-        addExplosion(t.wx,t.wy,28,'#ff0');
+        addExplosion(t.wx,t.wy,25,'#ff0');
         if(t.hp<=0){
           const pts=t.type==='missile'?100:t.type==='plane'?150:50;
           state.score+=pts;
           state.budget+=Math.floor(pts/5);
           document.getElementById('score').textContent=state.score;
           document.getElementById('budget').textContent=state.budget;
-          addIntel('✓ Цель поражена: '+targetTypeLabel(t.type)+' (+'+pts+'💰)','ok');
-          addDoc('intercept','Перехват цели',targetTypeLabel(t.type)+' уничтожен системой '+p.type.toUpperCase()+'. Получено: +'+pts+' очков, +'+Math.floor(pts/5)+'💰.');
+          state.stats.hits++;
+          state.stats.threatsDestroyed++;
+          state.stats.bySystem[p.type]=(state.stats.bySystem[p.type]||0)+1;
+          const flightTime=state.elapsed-t.spawnTime;
+          state.stats.totalFlightTime+=flightTime;
+          addIntel('✓ '+targetTypeLabel(t.type)+' уничтожен (+'+pts+'💰)','ok');
+          addDoc('intercept','Перехват',targetTypeLabel(t.type)+' уничтожен. Система: '+p.type.toUpperCase()+'. Время подлёта: '+flightTime.toFixed(1)+'с. +'+pts+'💰.');
           state.threats.splice(j,1);
           playSound('hit');
         }
@@ -768,7 +950,8 @@ function update(dt){
     }
     if(hit)continue;
     
-    if(p.wx<-200||p.wx>W+200||p.wy<-200||p.wy>H+200){
+    if(p.wx<-300||p.wx>W+300||p.wy<-300||p.wy>H+300){
+      state.stats.misses++;
       state.projectiles.splice(i,1);
     }
   }
@@ -781,10 +964,10 @@ function update(dt){
   
   updateTooltip();
   
-  // Обновляем список систем ПВО не каждый кадр, а раз в 0.3 сек
   launcherListTimer+=dt;
   if(launcherListTimer>0.3||launcherListDirty){
     renderLauncherList();
+    renderHeliList();
     launcherListTimer=0;
     launcherListDirty=false;
   }
@@ -806,51 +989,44 @@ function updateAmmoUI(){
   document.getElementById('cnt1').textContent=counts.s400;
   document.getElementById('cnt2').textContent=counts.pantsir;
   document.getElementById('cnt3').textContent=counts.tunguska;
+  document.getElementById('heliCount').textContent=state.helicopters.length;
 }
+
+function updateHeliUI(){document.getElementById('heliCount').textContent=state.helicopters.length;}
 
 function endGame(){
   state.running=false;
   document.getElementById('finalScore').textContent=state.score;
   document.getElementById('gameOver').classList.add('show');
-  addDoc('strike','КАТАСТРОФА','Все ключевые объекты на территории страны уничтожены. Система ПВО не справилась с угрозой.');
+  addDoc('strike','КАТАСТРОФА','Все объекты региона уничтожены.');
 }
 
 // ============ TOOLTIP ============
 function updateTooltip(){
   const tip=document.getElementById('tooltip');
   const t=state.hoveredTarget;
-  
   if(!t||!t.detected){
-    if(state.currentTooltipTarget!==null){
-      tip.classList.remove('show');
-      state.currentTooltipTarget=null;
-    }
+    if(state.currentTooltipTarget!==null){tip.classList.remove('show');state.currentTooltipTarget=null;}
     return;
   }
-  
-  if(state.currentTooltipTarget!==t){
-    state.currentTooltipTarget=t;
-    buildTooltipContent(t);
-  }else{
+  if(state.currentTooltipTarget!==t){state.currentTooltipTarget=t;buildTooltipContent(t);}
+  else{
     const age=(performance.now()-t.detectedAt)/1000;
     const ageEl=tip.querySelector('[data-age]');
     if(ageEl)ageEl.textContent=age.toFixed(1)+' с';
   }
-  
   tip.classList.add('show');
-  
   const [sx,sy]=worldToScreen(t.wx,t.wy);
-  let tx=sx+25,ty=sy-20;
-  if(tx+260>W)tx=sx-270;
-  if(ty+220>H)ty=H-230;
-  if(ty<10)ty=10;
-  tip.style.left=tx+'px';
-  tip.style.top=ty+'px';
+  let tx=sx+20,ty=sy-15;
+  if(tx+230>W)tx=sx-240;
+  if(ty+200>H)ty=H-210;
+  if(ty<5)ty=5;
+  tip.style.left=tx+'px';tip.style.top=ty+'px';
   
   const cv=tip.querySelector('.traj-cv');
   if(cv&&t.trail.length>1){
     const c=cv.getContext('2d');
-    c.clearRect(0,0,200,30);
+    c.clearRect(0,0,200,28);
     c.strokeStyle='#3f3';c.lineWidth=1.5;
     c.beginPath();
     const xs=t.trail.map(p=>p.wx),ys=t.trail.map(p=>p.wy);
@@ -859,15 +1035,10 @@ function updateTooltip(){
     const rx=maxX-minX||1,ry=maxY-minY||1;
     t.trail.forEach((p,i)=>{
       const x=(p.wx-minX)/rx*190+5;
-      const y=25-(p.wy-minY)/ry*20;
+      const y=23-(p.wy-minY)/ry*18;
       if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
     });
     c.stroke();
-    const last=t.trail[t.trail.length-1];
-    const lx=(last.wx-minX)/rx*190+5;
-    const ly=25-(last.wy-minY)/ry*20;
-    c.fillStyle='#f33';
-    c.beginPath();c.arc(lx,ly,3,0,Math.PI*2);c.fill();
   }
 }
 
@@ -876,6 +1047,11 @@ function buildTooltipContent(t){
   const typeName=targetTypeLabel(t.type);
   const status=t.hp>1?'БОЕЗАПАС: '+t.hp:'ОДНОЧНАЯ';
   const age=(performance.now()-t.detectedAt)/1000;
+  const flightTime=state.elapsed-t.spawnTime;
+  const remainingDist=Math.hypot(t.wx-t.target.wx,t.wy-t.target.wy);
+  const pxPerMeter=1/(settings.mapScale/100);
+  const remainingMeters=remainingDist/pxPerMeter;
+  const timeToTarget=remainingMeters/t.realSpd*3.6; // часы -> секунды
   
   const systems={};
   ['s400','pantsir','tunguska'].forEach(tp=>{
@@ -886,7 +1062,7 @@ function buildTooltipContent(t){
     const rangePx=closest.range*Math.max(W,H);
     const reloadTime=closest.type==='s400'?settings.reloadS400:closest.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     const cooldown=Math.max(0,reloadTime-(state.elapsed-closest.lastFire));
-    systems[tp]={inRange:d<=rangePx&&cooldown<=0,ammo:launchers.reduce((s,l)=>s+l.ammo,0),dist:Math.round(d),count:launchers.length,cooldown};
+    systems[tp]={inRange:d<=rangePx&&cooldown<=0,ammo:launchers.reduce((s,l)=>s+l.ammo,0),dist:Math.round(d/pxPerMeter),count:launchers.length,cooldown};
   });
   
   let html='<h4>🎯 '+typeName+'</h4>';
@@ -894,20 +1070,20 @@ function buildTooltipContent(t){
   html+='<div class="row"><span>Высота:</span><span>'+t.realAlt.toFixed(1)+' км</span></div>';
   html+='<div class="row"><span>Статус:</span><span>'+status+'</span></div>';
   html+='<div class="row"><span>Цель:</span><span>'+t.target.name+'</span></div>';
+  html+='<div class="row"><span>До цели:</span><span>'+Math.round(remainingMeters)+' м (~'+timeToTarget.toFixed(0)+'с)</span></div>';
+  html+='<div class="row"><span>В полёте:</span><span>'+flightTime.toFixed(1)+' с</span></div>';
   html+='<div class="row"><span>Обнаружена:</span><span data-age>'+age.toFixed(1)+' с</span></div>';
-  html+='<div class="traj"><canvas class="traj-cv" width="200" height="30"></canvas></div>';
+  html+='<div class="traj"><canvas class="traj-cv" width="200" height="28"></canvas></div>';
   html+='<div class="actions">';
-  const labels={s400:'🚀 С-400',pantsir:'🛡 ПАНЦИРЬ',tunguska:'⚡ ТУНГУСКА'};
+  const labels={s400:'🚀 С-400',pantsir:'🛡 ПАНЦ',tunguska:'⚡ ТУНГ'};
   ['s400','pantsir','tunguska'].forEach(tp=>{
     const s=systems[tp];
     const ok=s.inRange&&s.ammo>0;
     const dis=ok?'':'disabled style="opacity:.4;cursor:not-allowed"';
     const cdText=s.cooldown>0?' [КД:'+s.cooldown.toFixed(1)+'с]':'';
-    const title=ok?'В зоне: '+s.dist+'px (×'+s.count+')':'Нет в зоне / нет снарядов / перезарядка';
-    html+='<button class="btn" data-fire="'+tp+'" '+dis+' title="'+title+'">'+labels[tp]+' ('+s.ammo+')'+cdText+'</button>';
+    html+='<button class="btn" data-fire="'+tp+'" '+dis+'>'+labels[tp]+' ('+s.ammo+')'+cdText+'</button>';
   });
   html+='</div>';
-  
   tip.innerHTML=html;
 }
 
@@ -918,37 +1094,62 @@ document.getElementById('tooltip').addEventListener('click',e=>{
   const tp=btn.dataset.fire;
   const t=state.hoveredTarget||state.currentTooltipTarget;
   if(t&&t.detected){
-    if(fireAt(t,tp)){
-      state.currentTooltipTarget=null;
-      document.getElementById('tooltip').classList.remove('show');
-    }
+    if(fireAt(t,tp)){state.currentTooltipTarget=null;document.getElementById('tooltip').classList.remove('show');}
   }
 });
 
-// ============ ГЛОБАЛЬНОЕ ЗАКРЫТИЕ ОКОН ============
-function closeAllOverlays(){
-  document.getElementById('tooltip').classList.remove('show');
-  state.currentTooltipTarget=null;
-  state.hoveredTarget=null;
-  hidePlaceMenu();
-  // Модалки закрываются только по клику на фон (ниже)
-}
-
+// ============ ЗАКРЫТИЕ ОКОН ============
 document.addEventListener('click',e=>{
-  // Закрыть tooltip если клик не по нему и не по canvas
   if(!e.target.closest('#tooltip')&&!e.target.closest('canvas')){
     document.getElementById('tooltip').classList.remove('show');
-    state.currentTooltipTarget=null;
-    state.hoveredTarget=null;
+    state.currentTooltipTarget=null;state.hoveredTarget=null;
   }
-  // Закрыть placeMenu
-  if(!e.target.closest('#placeMenu')&&!e.target.closest('canvas')){
-    hidePlaceMenu();
-  }
-  // Закрыть модалки если клик по фону модалки
-  if(e.target.classList.contains('modal')){
-    e.target.classList.remove('show');
-  }
+  if(!e.target.closest('#placeMenu')&&!e.target.closest('canvas')){hidePlaceMenu();}
+  if(e.target.classList.contains('modal')){e.target.classList.remove('show');}
+});
+
+// Сворачивание панелей
+document.querySelectorAll('[data-minimize]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const panel=document.getElementById(btn.dataset.minimize);
+    if(panel)panel.classList.toggle('collapsed');
+  });
+});
+document.querySelectorAll('[data-close]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const panel=document.getElementById(btn.dataset.close);
+    if(panel)panel.style.display='none';
+  });
+});
+document.querySelectorAll('[data-close-modal]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const modal=document.getElementById(btn.dataset.closeModal);
+    if(modal)modal.classList.remove('show');
+  });
+});
+
+// Перетаскивание панелей
+document.querySelectorAll('.fp-header').forEach(header=>{
+  let dragging=false,startX,startY,startLeft,startTop;
+  header.addEventListener('mousedown',e=>{
+    if(e.target.classList.contains('fp-btn'))return;
+    dragging=true;
+    const panel=header.parentElement;
+    startX=e.clientX;startY=e.clientY;
+    startLeft=panel.offsetLeft;startTop=panel.offsetTop;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    const panel=header.parentElement;
+    panel.style.left=(startLeft+e.clientX-startX)+'px';
+    panel.style.top=(startTop+e.clientY-startY)+'px';
+    panel.style.right='auto';panel.style.bottom='auto';
+  });
+  document.addEventListener('mouseup',()=>{dragging=false;});
 });
 
 // ============ ОТРИСОВКА ============
@@ -968,7 +1169,7 @@ function draw(){
   const worldRight=camera.x+W/2/camera.zoom;
   const worldTop=camera.y-H/2/camera.zoom;
   const worldBottom=camera.y+H/2/camera.zoom;
-  const gridStep=80;
+  const gridStep=50*getScaleFactor();
   ctx.strokeStyle=`rgba(0,${100+state.dayPhase*50},0,${0.1+state.dayPhase*0.1})`;
   ctx.lineWidth=0.5/camera.zoom;
   for(let x=Math.floor(worldLeft/gridStep)*gridStep;x<worldRight;x+=gridStep){
@@ -978,8 +1179,19 @@ function draw(){
     ctx.beginPath();ctx.moveTo(worldLeft,y);ctx.lineTo(worldRight,y);ctx.stroke();
   }
   
-  drawRussia();
+  // Граница региона
+  const region=REGIONS[state.currentRegion];
+  const sf=getScaleFactor();
+  const regionW=200*sf,regionH=150*sf;
+  ctx.strokeStyle='rgba(0,200,80,0.4)';
+  ctx.lineWidth=2/camera.zoom;
+  ctx.setLineDash([8/camera.zoom,4/camera.zoom]);
+  ctx.strokeRect(-regionW/2,-regionH/2,regionW,regionH);
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(0,60,0,0.15)';
+  ctx.fillRect(-regionW/2,-regionH/2,regionW,regionH);
   
+  // Города
   for(const c of state.cities){
     const aliveObjs=c.objects.filter(o=>o.alive);
     const total=c.objects.length;
@@ -991,31 +1203,32 @@ function draw(){
     else col='#600';
     
     ctx.fillStyle=col;
-    ctx.shadowBlur=15;ctx.shadowColor=col;
-    ctx.beginPath();ctx.arc(c.wx,c.wy,8,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=12;ctx.shadowColor=col;
+    ctx.beginPath();ctx.arc(c.wx,c.wy,7,0,Math.PI*2);ctx.fill();
     ctx.shadowBlur=0;
     
     c.objects.forEach((o,i)=>{
       const ang=(i/c.objects.length)*Math.PI*2-Math.PI/2;
-      const ox=c.wx+Math.cos(ang)*22;
-      const oy=c.wy+Math.sin(ang)*22;
+      const ox=c.wx+Math.cos(ang)*20;
+      const oy=c.wy+Math.sin(ang)*20;
       ctx.fillStyle=o.alive?col:'#400';
-      ctx.font=(12/camera.zoom)+'px sans-serif';
+      ctx.font=(11/camera.zoom)+'px sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(o.icon,ox,oy);
     });
     
     ctx.fillStyle='#cfc';
-    ctx.font='bold '+(13/camera.zoom)+'px Courier New';
+    ctx.font='bold '+(12/camera.zoom)+'px Courier New';
     ctx.textAlign='center';
-    ctx.shadowBlur=4;ctx.shadowColor='#000';
-    ctx.fillText(c.name,c.wx,c.wy-32);
+    ctx.shadowBlur=3;ctx.shadowColor='#000';
+    ctx.fillText(c.name,c.wx,c.wy-28);
     ctx.shadowBlur=0;
     ctx.fillStyle='#9f9';
-    ctx.font=(10/camera.zoom)+'px Courier New';
-    ctx.fillText(aliveObjs.length+'/'+total+' об.',c.wx,c.wy+32);
+    ctx.font=(9/camera.zoom)+'px Courier New';
+    ctx.fillText(aliveObjs.length+'/'+total+' об.',c.wx,c.wy+28);
   }
   
+  // Радар
   const radarMax=Math.max(W,H)*0.5*(settings.radarRange/100)/camera.zoom;
   const radarCX=camera.x,radarCY=camera.y;
   ctx.strokeStyle='rgba(0,255,0,0.2)';
@@ -1041,6 +1254,7 @@ function draw(){
   ctx.lineTo(radarCX+Math.cos(state.radarAngle)*radarMax,radarCY+Math.sin(state.radarAngle)*radarMax);
   ctx.stroke();
   
+  // ПВО
   for(const l of state.launchers){
     const col=l.type==='s400'?'#3af':l.type==='pantsir'?'#fa3':'#af3';
     const rangePx=l.range*Math.max(W,H)/camera.zoom;
@@ -1054,32 +1268,63 @@ function draw(){
     if(l.auto){
       ctx.strokeStyle='#3f3';
       ctx.lineWidth=2/camera.zoom;
-      ctx.beginPath();ctx.arc(l.wx,l.wy,14,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(l.wx,l.wy,13,0,Math.PI*2);ctx.stroke();
     }
     ctx.strokeStyle=col;
     ctx.lineWidth=2/camera.zoom;
-    ctx.beginPath();ctx.arc(l.wx,l.wy,11,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(l.wx,l.wy,10,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle=col;
     ctx.fillRect(l.wx-3,l.wy-3,6,6);
-    ctx.font='bold '+(10/camera.zoom)+'px Courier New';
+    ctx.font='bold '+(9/camera.zoom)+'px Courier New';
     ctx.textAlign='center';
     ctx.fillStyle=col;
     ctx.shadowBlur=3;ctx.shadowColor='#000';
-    ctx.fillText(l.type.toUpperCase(),l.wx,l.wy+24);
+    ctx.fillText(l.type.toUpperCase(),l.wx,l.wy+22);
     ctx.shadowBlur=0;
     const reloadTime=l.type==='s400'?settings.reloadS400:l.type==='pantsir'?settings.reloadPantsir:settings.reloadTunguska;
     const cd=Math.max(0,reloadTime-(state.elapsed-l.lastFire));
     if(cd>0){
       ctx.fillStyle='#fa0';
-      ctx.font=(9/camera.zoom)+'px Courier New';
-      ctx.fillText('КД:'+cd.toFixed(1)+'с',l.wx,l.wy+36);
+      ctx.font=(8/camera.zoom)+'px Courier New';
+      ctx.fillText('КД:'+cd.toFixed(1)+'с',l.wx,l.wy+33);
     }else if(l.ammo<=0){
       ctx.fillStyle='#f33';
-      ctx.font=(9/camera.zoom)+'px Courier New';
-      ctx.fillText('НЕТ СНАР.',l.wx,l.wy+36);
+      ctx.font=(8/camera.zoom)+'px Courier New';
+      ctx.fillText('НЕТ СНАР.',l.wx,l.wy+33);
     }
   }
   
+  // Вертолёты
+  for(const heli of state.helicopters){
+    const col='#fc6';
+    ctx.strokeStyle=col;
+    ctx.lineWidth=2/camera.zoom;
+    ctx.beginPath();ctx.arc(heli.wx,heli.wy,9,0,Math.PI*2);ctx.stroke();
+    // Лопасти
+    const bladeAng=state.elapsed*10;
+    ctx.strokeStyle=col;
+    ctx.lineWidth=1.5/camera.zoom;
+    ctx.beginPath();
+    ctx.moveTo(heli.wx+Math.cos(bladeAng)*12,heli.wy+Math.sin(bladeAng)*12);
+    ctx.lineTo(heli.wx-Math.cos(bladeAng)*12,heli.wy-Math.sin(bladeAng)*12);
+    ctx.moveTo(heli.wx+Math.cos(bladeAng+Math.PI/2)*12,heli.wy+Math.sin(bladeAng+Math.PI/2)*12);
+    ctx.lineTo(heli.wx-Math.cos(bladeAng+Math.PI/2)*12,heli.wy-Math.sin(bladeAng+Math.PI/2)*12);
+    ctx.stroke();
+    ctx.fillStyle=col;
+    ctx.font='bold '+(9/camera.zoom)+'px Courier New';
+    ctx.textAlign='center';
+    ctx.fillText('ВЕРТ#'+heli.id,heli.wx,heli.wy+22);
+    ctx.fillStyle=heli.state==='ground'?'#6a6':'#3f3';
+    ctx.font=(8/camera.zoom)+'px Courier New';
+    const stateLabels={ground:'НА ЗЕМЛЕ',takeoff:'ВЗЛЁТ',flying:'В ВОЗДУХЕ',returning:'ВОЗВРАТ',landing:'ПОСАДКА'};
+    ctx.fillText(stateLabels[heli.state]||'',heli.wx,heli.wy+32);
+    if(heli.ammo<=0&&heli.state==='flying'){
+      ctx.fillStyle='#f33';
+      ctx.fillText('НЕТ БОЕПР.',heli.wx,heli.wy+42);
+    }
+  }
+  
+  // Угрозы
   for(const t of state.threats){
     if(!t.detected)continue;
     const age=(performance.now()-t.detectedAt)/1000;
@@ -1101,7 +1346,7 @@ function draw(){
     ctx.stroke();
     
     ctx.fillStyle=t.type==='missile'?`rgba(255,80,80,${alpha})`:t.type==='plane'?`rgba(255,200,80,${alpha})`:`rgba(255,255,80,${alpha})`;
-    ctx.shadowBlur=10;ctx.shadowColor=ctx.fillStyle;
+    ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;
     if(t.type==='missile'){
       const ang=Math.atan2(t.vy,t.vx);
       ctx.save();ctx.translate(t.wx,t.wy);ctx.rotate(ang);
@@ -1122,31 +1367,52 @@ function draw(){
     ctx.shadowBlur=0;
     
     ctx.fillStyle=`rgba(255,255,255,${alpha*0.9})`;
-    ctx.font='bold '+(10/camera.zoom)+'px Courier New';
+    ctx.font='bold '+(9/camera.zoom)+'px Courier New';
     ctx.textAlign='left';
     const label=t.type==='missile'?'РКТ':t.type==='plane'?'СМЛ':'БПЛА';
-    ctx.fillText(label+' '+t.realAlt.toFixed(0)+'km '+t.realSpd+'km/h',t.wx+t.size+5,t.wy+3);
+    ctx.fillText(label+' '+t.realSpd+'km/h',t.wx+t.size+4,t.wy+3);
     
     if(state.hoveredTarget===t){
       ctx.strokeStyle=`rgba(255,255,0,${0.5+Math.sin(performance.now()/150)*0.3})`;
       ctx.lineWidth=2/camera.zoom;
-      ctx.beginPath();ctx.arc(t.wx,t.wy,20,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(t.wx,t.wy,18,0,Math.PI*2);ctx.stroke();
     }
   }
   
+  // Снаряды с ПАРАБОЛИЧЕСКОЙ траекторией
   for(const p of state.projectiles){
-    const col=p.type==='s400'?'#3af':p.type==='pantsir'?'#fa3':'#af3';
+    const col=p.type==='s400'?'#3af':p.type==='pantsir'?'#fa3':p.type==='heli'?'#fc6':'#af3';
+    // Рисуем параболу: от start до current с подъёмом
     ctx.strokeStyle=col;
     ctx.lineWidth=2/camera.zoom;
     ctx.beginPath();
-    p.trail.forEach((pt,i)=>{if(i===0)ctx.moveTo(pt.wx,pt.wy);else ctx.lineTo(pt.wx,pt.wy);});
+    const totalT=p.totalDist/(Math.hypot(p.vx,p.vy));
+    const progress=Math.min(1,p.t/totalT);
+    const steps=20;
+    for(let i=0;i<=steps;i++){
+      const tt=(i/steps)*progress;
+      const px=p.startX+(p.targetX-p.startX)*tt;
+      const py=p.startY+(p.targetY-p.startY)*tt;
+      // Параболический подъём
+      const arcHeight=Math.min(30,p.totalDist*0.3)*Math.sin(tt*Math.PI);
+      const drawY=py-arcHeight;
+      if(i===0)ctx.moveTo(px,drawY);else ctx.lineTo(px,drawY);
+    }
     ctx.stroke();
+    
+    // Текущая позиция снаряда (с подъёмом)
+    const tt2=Math.min(1,p.t/totalT);
+    const curX=p.startX+(p.targetX-p.startX)*tt2;
+    const curY=p.startY+(p.targetY-p.startY)*tt2;
+    const curArc=Math.min(30,p.totalDist*0.3)*Math.sin(tt2*Math.PI);
+    
     ctx.fillStyle='#fff';
-    ctx.shadowBlur=10;ctx.shadowColor=col;
-    ctx.beginPath();ctx.arc(p.wx,p.wy,3,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=8;ctx.shadowColor=col;
+    ctx.beginPath();ctx.arc(curX,curY-curArc,3,0,Math.PI*2);ctx.fill();
     ctx.shadowBlur=0;
   }
   
+  // Взрывы
   for(const e of state.explosions){
     const r=e.max*(1-e.life);
     ctx.strokeStyle=e.color;
@@ -1165,50 +1431,12 @@ function draw(){
     ctx.strokeStyle='rgba(0,255,0,0.5)';
     ctx.lineWidth=1;
     ctx.beginPath();
-    ctx.moveTo(state.mouseX-12,state.mouseY);ctx.lineTo(state.mouseX-4,state.mouseY);
-    ctx.moveTo(state.mouseX+4,state.mouseY);ctx.lineTo(state.mouseX+12,state.mouseY);
-    ctx.moveTo(state.mouseX,state.mouseY-12);ctx.lineTo(state.mouseX,state.mouseY-4);
-    ctx.moveTo(state.mouseX,state.mouseY+4);ctx.lineTo(state.mouseX,state.mouseY+12);
+    ctx.moveTo(state.mouseX-10,state.mouseY);ctx.lineTo(state.mouseX-4,state.mouseY);
+    ctx.moveTo(state.mouseX+4,state.mouseY);ctx.lineTo(state.mouseX+10,state.mouseY);
+    ctx.moveTo(state.mouseX,state.mouseY-10);ctx.lineTo(state.mouseX,state.mouseY-4);
+    ctx.moveTo(state.mouseX,state.mouseY+4);ctx.lineTo(state.mouseX,state.mouseY+10);
     ctx.stroke();
   }
-}
-
-function drawRussia(){
-  if(mapScreenPts.length<2)return;
-  ctx.fillStyle='rgba(0,80,0,'+(0.25+state.dayPhase*0.15)+')';
-  ctx.beginPath();
-  mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
-  ctx.closePath();
-  ctx.fill();
-  
-  ctx.strokeStyle='rgba(0,255,80,0.7)';
-  ctx.lineWidth=2;
-  ctx.beginPath();
-  mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
-  ctx.closePath();
-  ctx.stroke();
-  
-  ctx.strokeStyle='rgba(0,200,60,0.3)';
-  ctx.lineWidth=1;
-  ctx.beginPath();
-  mapScreenPts.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
-  ctx.closePath();
-  ctx.stroke();
-  
-  ctx.fillStyle='rgba(150,200,150,0.6)';
-  ctx.font='italic 11px Courier New';
-  ctx.textAlign='center';
-  const labels=[
-    ['БАЛТИЙСКОЕ М.',22,56],['БЕЛОЕ М.',36,66],['БАРЕНЦЕВО М.',45,73],
-    ['КАРСКОЕ М.',70,75],['МОРЕ ЛАПТЕВЫХ',115,74],
-    ['ВОСТОЧНО-СИБИРСКОЕ',155,70],['ЧУКОТСКОЕ М.',-170,68],
-    ['БЕРИНГОВО М.',-170,60],['ОХОТСКОЕ М.',148,58],
-    ['ЯПОНСКОЕ М.',138,45],['ЧЁРНОЕ М.',35,43],['КАСПИЙ',51,43]
-  ];
-  labels.forEach(l=>{
-    const [x,y]=geoToScreen(l[1],l[2]);
-    ctx.fillText(l[0],x,y);
-  });
 }
 
 // ============ ВВОД ============
@@ -1224,49 +1452,44 @@ canvas.addEventListener('mousemove',e=>{
   const r=canvas.getBoundingClientRect();
   state.mouseX=e.clientX-r.left;
   state.mouseY=e.clientY-r.top;
-  
   if(isDragging){
-    const dx=e.clientX-dragStartX;
-    const dy=e.clientY-dragStartY;
-    camera.x=camStartX-dx/camera.zoom;
-    camera.y=camStartY-dy/camera.zoom;
-    state.hoveredTarget=null;
-    state.currentTooltipTarget=null;
+    camera.x=camStartX-(e.clientX-dragStartX)/camera.zoom;
+    camera.y=camStartY-(e.clientY-dragStartY)/camera.zoom;
+    state.hoveredTarget=null;state.currentTooltipTarget=null;
     return;
   }
-  
   const [wx,wy]=screenToWorld(state.mouseX,state.mouseY);
-  let closest=null,minD=25/camera.zoom;
+  let closest=null,minD=22/camera.zoom;
   for(const t of state.threats){
     if(!t.detected)continue;
     const d=Math.hypot(t.wx-wx,t.wy-wy);
-    if(d<minD){minD=d;closest=t}
+    if(d<minD){minD=d;closest=t;}
   }
-  if(state.hoveredTarget!==closest){
-    state.hoveredTarget=closest;
-    state.currentTooltipTarget=null;
-  }
+  if(state.hoveredTarget!==closest){state.hoveredTarget=closest;state.currentTooltipTarget=null;}
 });
 canvas.addEventListener('mouseup',e=>{
   if(!state.running)return;
   const dx=e.clientX-dragStartX,dy=e.clientY-dragStartY;
   const wasDrag=Math.hypot(dx,dy)>5;
   isDragging=false;
-  
   if(wasDrag)return;
-  
   const r=canvas.getBoundingClientRect();
-  const sx=e.clientX-r.left,sy=e.clientY-r.top;
-  const [wx,wy]=screenToWorld(sx,sy);
-  
-  if(state.mode==='place'){
-    showPlaceMenu(wx,wy);
+  const [wx,wy]=screenToWorld(e.clientX-r.left,e.clientY-r.top);
+  if(state.mode==='place'){showPlaceMenu(wx,wy);return;}
+  if(state.mode==='heli'){
+    // Командовать ближайшим вертолётом
+    let closest=null,minD=100;
+    for(const h of state.helicopters){
+      if(h.state==='ground'||h.state==='landing'){
+        const d=Math.hypot(h.wx-wx,h.wy-wy);
+        if(d<minD){minD=d;closest=h;}
+      }
+    }
+    if(closest){commandHelicopter(closest,wx,wy);}
+    else{addIntel('Нет вертолётов на земле','warn');}
     return;
   }
-  
-  if(state.mode!=='radar'&&state.hoveredTarget){
-    fireAt(state.hoveredTarget,state.mode);
-  }
+  if(state.mode!=='radar'&&state.hoveredTarget){fireAt(state.hoveredTarget,state.mode);}
 });
 
 canvas.addEventListener('wheel',e=>{
@@ -1277,15 +1500,11 @@ canvas.addEventListener('wheel',e=>{
 
 canvas.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&isDragging){
-    const dx=e.touches[0].clientX-dragStartX;
-    const dy=e.touches[0].clientY-dragStartY;
-    camera.x=camStartX-dx/camera.zoom;
-    camera.y=camStartY-dy/camera.zoom;
+    camera.x=camStartX-(e.touches[0].clientX-dragStartX)/camera.zoom;
+    camera.y=camStartY-(e.touches[0].clientY-dragStartY)/camera.zoom;
   }else if(e.touches.length===2){
     const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-    if(pinchStartDist>0){
-      camera.targetZoom=Math.max(0.3,Math.min(5,camera.targetZoom*(d/pinchStartDist)));
-    }
+    if(pinchStartDist>0)camera.targetZoom=Math.max(0.3,Math.min(5,camera.targetZoom*(d/pinchStartDist)));
     pinchStartDist=d;
   }
 },{passive:false});
@@ -1299,18 +1518,11 @@ canvas.addEventListener('touchstart',e=>{
     pinchStartDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
   }
 },{passive:true});
-canvas.addEventListener('touchend',e=>{
-  isDragging=false;
-  pinchStartDist=0;
-});
+canvas.addEventListener('touchend',()=>{isDragging=false;pinchStartDist=0;});
 
 document.getElementById('zoomIn').onclick=()=>{camera.targetZoom=Math.min(5,camera.targetZoom*1.3);};
 document.getElementById('zoomOut').onclick=()=>{camera.targetZoom=Math.max(0.3,camera.targetZoom/1.3);};
-document.getElementById('zoomReset').onclick=()=>{
-  camera.targetZoom=1;
-  const [cx,cy]=geoToScreen(90,58);
-  camera.x=cx;camera.y=cy;
-};
+document.getElementById('zoomReset').onclick=()=>{camera.targetZoom=1;camera.x=0;camera.y=0;};
 
 let pendingPlacePos=null;
 function showPlaceMenu(wx,wy){
@@ -1320,37 +1532,30 @@ function showPlaceMenu(wx,wy){
   document.getElementById('pmCostS400').textContent=settings.costS400+'💰';
   document.getElementById('pmCostPantsir').textContent=settings.costPantsir+'💰';
   document.getElementById('pmCostTunguska').textContent=settings.costTunguska+'💰';
+  document.getElementById('pmCostHeli').textContent=settings.costHeli+'💰';
   document.getElementById('pmLimit').textContent=settings.unlimited?'∞':settings.launcherLimit;
-  
   let mx=sx+10,my=sy+10;
-  if(mx+240>W)mx=sx-250;
-  if(my+200>H)my=sy-210;
-  menu.style.left=mx+'px';
-  menu.style.top=my+'px';
+  if(mx+220>W)mx=sx-230;
+  if(my+180>H)my=sy-190;
+  menu.style.left=mx+'px';menu.style.top=my+'px';
   menu.classList.add('show');
 }
-function hidePlaceMenu(){
-  document.getElementById('placeMenu').classList.remove('show');
-  pendingPlacePos=null;
-}
+function hidePlaceMenu(){document.getElementById('placeMenu').classList.remove('show');pendingPlacePos=null;}
 
 document.querySelectorAll('#placeMenu .item').forEach(item=>{
   item.addEventListener('click',e=>{
     e.stopPropagation();
     const type=item.dataset.place;
-    if(pendingPlacePos){
-      tryPlaceLauncher(pendingPlacePos.wx,pendingPlacePos.wy,type);
-    }
+    if(pendingPlacePos)tryPlaceLauncher(pendingPlacePos.wx,pendingPlacePos.wy,type);
     hidePlaceMenu();
   });
 });
 
-// ============ СПИСОК СИСТЕМ ПВО (ОПТИМИЗИРОВАННЫЙ) ============
-let lastLauncherHTML='';
+// ============ СПИСКИ ============
 function renderLauncherList(){
   const container=document.getElementById('launcherItems');
   if(!state.launchers.length){
-    const html='<div style="color:#6a6;font-size:10px;text-align:center;padding:10px">Нет размещённых систем</div>';
+    const html='<div style="color:#6a6;font-size:9px;text-align:center;padding:8px">Нет систем</div>';
     if(lastLauncherHTML!==html){container.innerHTML=html;lastLauncherHTML=html;}
     return;
   }
@@ -1360,31 +1565,62 @@ function renderLauncherList(){
     const cd=Math.max(0,reloadTime-(state.elapsed-l.lastFire));
     let statusClass='ready',statusText='ГОТОВ';
     if(l.ammo<=0){statusClass='empty';statusText='НЕТ СНАР.';}
-    else if(cd>0){statusClass='cooldown';statusText='КД: '+cd.toFixed(1)+'с';}
+    else if(cd>0){statusClass='cooldown';statusText='КД:'+cd.toFixed(1)+'с';}
     const labels={s400:'С-400',pantsir:'ПАНЦ.',tunguska:'ТУНГ.'};
     html+='<div class="launcher-item">'+
       '<div class="info"><div class="name">'+labels[l.type]+' #'+l.id+'</div>'+
-      '<div class="status '+statusClass+'">'+statusText+' | Сн: '+l.ammo+'</div></div>'+
-      '<div class="auto-toggle '+(l.auto?'on':'')+'" data-aid="'+l.id+'" title="Автозащита: '+(l.auto?'ВКЛ':'ВЫКЛ')+'"></div>'+
+      '<div class="status '+statusClass+'">'+statusText+' | Сн:'+l.ammo+'</div></div>'+
+      '<div class="auto-toggle '+(l.auto?'on':'')+'" data-aid="'+l.id+'" title="Авто"></div>'+
     '</div>';
   });
-  
   if(lastLauncherHTML!==html){
-    container.innerHTML=html;
-    lastLauncherHTML=html;
-    // Навешиваем обработчики на новые toggle
+    container.innerHTML=html;lastLauncherHTML=html;
     container.querySelectorAll('.auto-toggle').forEach(t=>{
-      t.addEventListener('click',e=>{
+      t.onclick=e=>{
         e.stopPropagation();
         const id=+t.dataset.aid;
         const l=state.launchers.find(x=>x.id===id);
         if(l){
           l.auto=!l.auto;
           addIntel((l.auto?'✓ АВТО ВКЛ':'✗ АВТО ВЫКЛ')+' '+l.type.toUpperCase()+' #'+l.id,l.auto?'ok':'warn');
-          addDoc('deploy','Автозащита '+(l.auto?'включена':'выключена'),l.type.toUpperCase()+' #'+l.id+' → '+(l.auto?'АВТО':'РУЧНОЙ')+' режим.');
+          addDoc('deploy','Автозащита',l.type.toUpperCase()+' #'+l.id+' → '+(l.auto?'АВТО':'РУЧНОЙ'));
           launcherListDirty=true;
         }
-      });
+      };
+    });
+  }
+}
+
+function renderHeliList(){
+  const panel=document.getElementById('heliPanel');
+  const container=document.getElementById('heliItems');
+  if(!state.helicopters.length){panel.style.display='none';return;}
+  panel.style.display='flex';
+  let html='';
+  state.helicopters.forEach(h=>{
+    const stateLabels={ground:'НА ЗЕМЛЕ',takeoff:'ВЗЛЁТ',flying:'В ВОЗДУХЕ',returning:'ВОЗВРАТ',landing:'ПОСАДКА'};
+    const col=h.state==='flying'?'#3f3':h.state==='ground'?'#6a6':'#fa0';
+    html+='<div class="launcher-item">'+
+      '<div class="info"><div class="name">ВЕРТ #'+h.id+'</div>'+
+      '<div class="status" style="color:'+col+'">'+stateLabels[h.state]+' | Сн:'+h.ammo+'</div></div>'+
+      '<button class="btn" data-heli="'+h.id+'" style="padding:3px 6px;font-size:8px;min-width:auto">'+(h.state==='ground'?'ВЗЛЁТ':'ВОЗВРАТ')+'</button>'+
+    '</div>';
+  });
+  if(lastHeliHTML!==html){
+    container.innerHTML=html;lastHeliHTML=html;
+    container.querySelectorAll('[data-heli]').forEach(btn=>{
+      btn.onclick=e=>{
+        e.stopPropagation();
+        const id=+btn.dataset.heli;
+        const h=state.helicopters.find(x=>x.id===id);
+        if(h){
+          if(h.state==='ground'||h.state==='landing'){
+            commandHelicopter(h,h.wx,h.wy+50); // взлёт вверх
+          }else{
+            returnHelicopter(h);
+          }
+        }
+      };
     });
   }
 }
@@ -1393,16 +1629,12 @@ function renderLauncherList(){
 function setMode(m){
   state.mode=m;
   document.querySelectorAll('.controls .btn').forEach(b=>b.classList.remove('active'));
-  const map={radar:'modeRadar',s400:'modeS400',pantsir:'modePantsir',tunguska:'modeTunguska',place:'modePlace'};
+  const map={radar:'modeRadar',s400:'modeS400',pantsir:'modePantsir',tunguska:'modeTunguska',heli:'modeHeli',place:'modePlace'};
   if(map[m])document.getElementById(map[m]).classList.add('active');
-  
   const hint=document.getElementById('placeHint');
-  if(m==='place'){
-    hint.textContent='⊕ РЕЖИМ РАЗМЕЩЕНИЯ — КЛИКНИТЕ ПО КАРТЕ';
-    hint.classList.add('show');
-  }else{
-    hint.classList.remove('show');
-  }
+  if(m==='place'){hint.textContent='⊕ РАЗВЁРТЫВАНИЕ — КЛИК ПО КАРТЕ';hint.classList.add('show');}
+  else if(m==='heli'){hint.textContent='🚁 КЛИК — ПОДНЯТЬ ВЕРТОЛЁТ';hint.classList.add('show');}
+  else{hint.classList.remove('show');}
   hidePlaceMenu();
 }
 
@@ -1410,17 +1642,16 @@ document.getElementById('modeRadar').onclick=()=>setMode('radar');
 document.getElementById('modeS400').onclick=()=>setMode(state.mode==='s400'?'radar':'s400');
 document.getElementById('modePantsir').onclick=()=>setMode(state.mode==='pantsir'?'radar':'pantsir');
 document.getElementById('modeTunguska').onclick=()=>setMode(state.mode==='tunguska'?'radar':'tunguska');
+document.getElementById('modeHeli').onclick=()=>setMode(state.mode==='heli'?'radar':'heli');
 document.getElementById('modePlace').onclick=()=>setMode(state.mode==='place'?'radar':'place');
 
 document.getElementById('btnSwarm').onclick=()=>{
   if(!state.running)return;
   const aliveCities=state.cities.filter(c=>c.objects.some(o=>o.alive));
   if(!aliveCities.length)return;
-  const target=aliveCities[Math.floor(Math.random()*aliveCities.length)];
-  spawnSwarm(target);
+  spawnSwarm(aliveCities[Math.floor(Math.random()*aliveCities.length)]);
 };
 
-// ============ СКОРОСТЬ ВРЕМЕНИ ============
 document.querySelectorAll('[data-speed]').forEach(btn=>{
   btn.addEventListener('click',e=>{
     e.stopPropagation();
@@ -1428,97 +1659,104 @@ document.querySelectorAll('[data-speed]').forEach(btn=>{
     state.timeMultiplier=spd;
     document.querySelectorAll('[data-speed]').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
-    addIntel('Скорость времени: ×'+spd,'ok');
+    addIntel('Скорость: ×'+spd,'ok');
   });
 });
 
-// ============ БЮДЖЕТ ============
 document.getElementById('addBudget').onclick=()=>{
   const add=+document.getElementById('budgetAdd').value||500;
   state.budget+=add;
   document.getElementById('budget').textContent=state.budget;
-  addIntel('+'+add+'💰 добавлено к бюджету','ok');
+  addIntel('+'+add+'💰','ok');
 };
 
-// ============ НАСТРОЙКИ ============
-document.getElementById('btnSettings').onclick=()=>{
-  document.getElementById('settingsModal').classList.add('show');
-};
-document.getElementById('closeSettings').onclick=()=>{
-  document.getElementById('settingsModal').classList.remove('show');
-};
+// Регионы
+document.querySelectorAll('[data-region]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const r=btn.dataset.region;
+    document.querySelectorAll('[data-region]').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('[data-region="'+r+'"]').forEach(b=>b.classList.add('active'));
+    if(state.running){
+      initRegion(r);
+      updateObjsUI();
+      updateAmmoUI();
+      launcherListDirty=true;
+      addIntel('Регион: '+REGIONS[r].name,'ok');
+    }
+  });
+});
+
+// Настройки
+document.getElementById('btnSettings').onclick=()=>{document.getElementById('settingsModal').classList.add('show');};
 document.querySelectorAll('.toggle').forEach(t=>{
-  t.onclick=()=>{
-    t.classList.toggle('on');
-    const k=t.dataset.key;
-    settings[k]=t.classList.contains('on');
-    if(k==='sound'&&!settings.sound)speechSynthesis.cancel();
-  };
+  t.onclick=()=>{t.classList.toggle('on');const k=t.dataset.key;settings[k]=t.classList.contains('on');if(k==='sound'&&!settings.sound)speechSynthesis.cancel();};
 });
 document.getElementById('radarRange').oninput=e=>settings.radarRange=+e.target.value;
 document.getElementById('speedRange').oninput=e=>settings.speed=+e.target.value;
 document.getElementById('intensityRange').oninput=e=>settings.intensity=+e.target.value;
-document.getElementById('launcherLimit').oninput=e=>settings.launcherLimit=+e.target.value;
-document.getElementById('costS400').oninput=e=>settings.costS400=+e.target.value;
-document.getElementById('costPantsir').oninput=e=>settings.costPantsir=+e.target.value;
-document.getElementById('costTunguska').oninput=e=>settings.costTunguska=+e.target.value;
-document.getElementById('reloadS400').oninput=e=>settings.reloadS400=+e.target.value;
-document.getElementById('reloadPantsir').oninput=e=>settings.reloadPantsir=+e.target.value;
-document.getElementById('reloadTunguska').oninput=e=>settings.reloadTunguska=+e.target.value;
-document.getElementById('startBudget').oninput=e=>settings.startBudget=+e.target.value;
-document.getElementById('budgetAdd').oninput=e=>settings.budgetAdd=+e.target.value;
+['launcherLimit','costS400','costPantsir','costTunguska','costHeli','reloadS400','reloadPantsir','reloadTunguska','startBudget','budgetAdd','mapScale'].forEach(id=>{
+  document.getElementById(id).oninput=e=>settings[id]=+e.target.value;
+});
 
 document.getElementById('saveSettings').onclick=()=>{
-  settings.startBudget=+document.getElementById('startBudget').value;
-  settings.budgetAdd=+document.getElementById('budgetAdd').value;
-  settings.launcherLimit=+document.getElementById('launcherLimit').value;
-  settings.costS400=+document.getElementById('costS400').value;
-  settings.costPantsir=+document.getElementById('costPantsir').value;
-  settings.costTunguska=+document.getElementById('costTunguska').value;
-  settings.reloadS400=+document.getElementById('reloadS400').value;
-  settings.reloadPantsir=+document.getElementById('reloadPantsir').value;
-  settings.reloadTunguska=+document.getElementById('reloadTunguska').value;
-  settings.radarRange=+document.getElementById('radarRange').value;
-  settings.speed=+document.getElementById('speedRange').value;
-  settings.intensity=+document.getElementById('intensityRange').value;
-  
+  ['startBudget','budgetAdd','launcherLimit','costS400','costPantsir','costTunguska','costHeli','reloadS400','reloadPantsir','reloadTunguska','radarRange','speedRange','intensityRange','mapScale'].forEach(id=>{
+    const el=document.getElementById(id);if(el)settings[id]=+el.value;
+  });
   document.getElementById('budget').textContent=state.budget;
-  addIntel('✓ Настройки сохранены и применены','ok');
-  addDoc('deploy','Настройки сохранены','Все изменения применены. Бюджет: '+state.budget+'💰. Пополнение: '+settings.budgetAdd+'💰. Перезарядка: С-400 '+settings.reloadS400+'с, Панцирь '+settings.reloadPantsir+'с, Тунгуска '+settings.reloadTunguska+'с.');
-  
+  addIntel('✓ Настройки сохранены','ok');
+  addDoc('deploy','Настройки','Все изменения применены. Масштаб 1:'+settings.mapScale);
   const btn=document.getElementById('saveSettings');
-  const orig=btn.textContent;
-  btn.textContent='✓ СОХРАНЕНО!';
-  btn.style.background='#2a5a2a';
-  setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1500);
+  const orig=btn.textContent;btn.textContent='✓ СОХРАНЕНО!';btn.style.background='#2a5a2a';
+  setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1200);
 };
 
-document.getElementById('btnDocs').onclick=()=>{
-  renderDocs();
-  document.getElementById('docsModal').classList.add('show');
-};
-document.getElementById('closeDocs').onclick=()=>{
-  document.getElementById('docsModal').classList.remove('show');
-};
+// Журнал
+document.getElementById('btnDocs').onclick=()=>{renderDocs();document.getElementById('docsModal').classList.add('show');};
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+  };
+});
+
 function renderDocs(){
-  const list=document.getElementById('docsList');
+  const events=document.getElementById('docsEvents');
+  const damage=document.getElementById('docsDamage');
+  const stats=document.getElementById('docsStats');
+  
   if(!state.docs.length){
-    list.innerHTML='<div style="text-align:center;color:#6a6;padding:20px">Документов пока нет. Ожидайте событий.</div>';
-    return;
+    events.innerHTML='<div style="text-align:center;color:#6a6;padding:15px">Нет событий</div>';
+  }else{
+    events.innerHTML=state.docs.map(d=>'<div class="doc-entry '+d.type+'"><div class="time">⏱ '+d.time+' ('+d.elapsed+')</div><div class="title">'+d.title+'</div><div class="desc">'+d.desc+'</div></div>').join('');
   }
-  list.innerHTML=state.docs.map(d=>{
-    return '<div class="doc-entry '+d.type+'">'+
-      '<div class="time">⏱ '+d.time+' (с начала: '+d.elapsed+')</div>'+
-      '<div class="title">'+d.title+'</div>'+
-      '<div class="desc">'+d.desc+'</div>'+
-    '</div>';
-  }).join('');
+  
+  const damageDocs=state.docs.filter(d=>d.type==='strike');
+  if(!damageDocs.length){
+    damage.innerHTML='<div style="text-align:center;color:#6a6;padding:15px">Повреждений нет</div>';
+  }else{
+    damage.innerHTML=damageDocs.map(d=>'<div class="doc-entry strike"><div class="time">⏱ '+d.time+'</div><div class="title">'+d.title+'</div><div class="desc">'+d.desc+'</div></div>').join('');
+  }
+  
+  // Статистика
+  const s=state.stats;
+  const accuracy=s.launched>0?Math.round(s.hits/s.launched*100):0;
+  const avgFlight=s.threatsDestroyed>0?(s.totalFlightTime/s.threatsDestroyed).toFixed(1):'—';
+  stats.innerHTML='<div class="stat-grid">'+
+    '<div class="stat-card"><div class="label">Выпущено залпов</div><div class="value">'+s.launched+'</div><div class="sub">Попадания: '+s.hits+' | Промахи: '+s.misses+'</div></div>'+
+    '<div class="stat-card"><div class="label">Точность</div><div class="value">'+accuracy+'%</div><div class="sub">Хитов / Залпов</div></div>'+
+    '<div class="stat-card"><div class="label">Угрозы уничтожены</div><div class="value">'+s.threatsDestroyed+'/'+s.threatsSpawned+'</div></div>'+
+    '<div class="stat-card"><div class="label">Ср. время подлёта</div><div class="value">'+avgFlight+'с</div><div class="sub">До перехвата</div></div>'+
+    '<div class="stat-card"><div class="label">Объекты повреждены</div><div class="value">'+s.objectsDamaged+'</div></div>'+
+    '<div class="stat-card"><div class="label">Объекты уничтожены</div><div class="value">'+s.objectsDestroyed+'</div></div>'+
+    '<div class="stat-card"><div class="label">По типам угроз</div><div class="value" style="font-size:12px">РКТ:'+(s.byType.missile||0)+' СМЛ:'+(s.byType.plane||0)+' БПЛА:'+(s.byType.uav||0)+'</div></div>'+
+    '<div class="stat-card"><div class="label">По системам</div><div class="value" style="font-size:12px">С400:'+(s.bySystem.s400||0)+' ПНЦ:'+(s.bySystem.pantsir||0)+' ТНГ:'+(s.bySystem.tunguska||0)+' ВРТ:'+(s.bySystem.heli||0)+'</div></div>'+
+  '</div>';
 }
 
-document.getElementById('btnPause').onclick=()=>{
-  state.paused=!state.paused;
-  document.getElementById('btnPause').textContent=state.paused?'▶':'⏸';
-};
+document.getElementById('btnPause').onclick=()=>{state.paused=!state.paused;document.getElementById('btnPause').textContent=state.paused?'▶':'⏸';};
 
 document.getElementById('startBtn').onclick=()=>{
   initAudio();
@@ -1526,31 +1764,25 @@ document.getElementById('startBtn').onclick=()=>{
   state.budget=settings.startBudget;
   document.getElementById('budget').textContent=state.budget;
   resize();
-  buildMap();
-  initCities();
-  initLaunchers();
-  updateAmmoUI();
+  const activeRegion=document.querySelector('#startRegions .btn.active');
+  const regionKey=activeRegion?activeRegion.dataset.region:'sibir';
+  initRegion(regionKey);
   updateObjsUI();
+  updateAmmoUI();
   launcherListDirty=true;
-  const [cx,cy]=geoToScreen(90,58);
-  camera.x=cx;camera.y=cy;camera.zoom=1;camera.targetZoom=1;
   state.running=true;
   setMode('radar');
-  addIntel('Система ПВО активирована. Ожидайте целей.','ok');
-  addIntel('Разведка ведёт наблюдение за воздушным пространством.','info');
-  addIntel('Колесо мыши — зум, перетаскивание — перемещение.','info');
-  addIntel('×1 = реалистичная скорость, ×5/×10/×20 = ускорение.','info');
-  addDoc('deploy','Активация системы','Система ПВО "МИР НАД ГОЛОВОЙ" в боевом режиме. Бюджет: '+state.budget+'💰. Развёрнуто: 3 системы. Скорость: ×1 (реалистичная).');
+  addIntel('Система ПВО активирована. Регион: '+REGIONS[regionKey].name,'ok');
+  addIntel('Масштаб 1:'+settings.mapScale+'. Скорости реалистичны.','info');
+  addIntel('Колесо — зум, перетаскивание — перемещение.','info');
+  addDoc('deploy','Активация','Командование ПВО региона '+REGIONS[regionKey].name+'. Бюджет: '+state.budget+'💰. Масштаб 1:'+settings.mapScale+'.');
 };
 
 let lastT=performance.now();
 function loop(t){
   const dt=Math.min(0.1,(t-lastT)/1000);
   lastT=t;
-  if(state.running){
-    update(dt);
-    draw();
-  }
+  if(state.running){update(dt);draw();}
   requestAnimationFrame(loop);
 }
 resize();
@@ -1560,3 +1792,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+```
